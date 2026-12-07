@@ -16,6 +16,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     private weak var activeExternalScene: UIWindowScene?
     private var fallbackExternalWindow: UIWindow?
     private var fallbackExternalScreenID: ObjectIdentifier?
+    private var externalAccessoryRegistration: AnyObject?
 
     override init() {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-reset") {
@@ -179,6 +180,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     @MainActor
     func reconcileExternalDisplays() {
+        if #available(iOS 27.0, *), let reg = externalAccessoryRegistration as? UISceneAccessoryRegistration {
+            if !reg.isEnabled {
+                reg.isEnabled = true
+            }
+        }
         let connectedWindowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let mainScreen = primaryCompanionScene?.screen ?? connectedWindowScenes.first(where: {
             $0.session.role == .windowApplication
@@ -255,6 +261,27 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     @MainActor
+    func registerExternalDisplayAccessoryIfSupported(on viewController: UIViewController) {
+        if #available(iOS 27.0, *) {
+            if let existing = externalAccessoryRegistration as? UISceneAccessoryRegistration {
+                existing.isEnabled = true
+                updateDisplayDiagnostics()
+                return
+            }
+            let config = UISceneConfiguration(
+                name: "External Display Configuration",
+                sessionRole: .windowExternalDisplayNonInteractive
+            )
+            config.delegateClass = ExternalDisplaySceneDelegate.self
+            let accessory = UISceneAccessory.externalNonInteractive(sceneConfiguration: config)
+            let registration = viewController.registerSceneAccessory(accessory)
+            registration.isEnabled = true
+            externalAccessoryRegistration = registration
+            updateDisplayDiagnostics()
+        }
+    }
+
+    @MainActor
     private func updateDisplayDiagnostics() {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let sceneSummary = scenes.map { scene in
@@ -269,8 +296,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             return "#\(idx) \(Int(sz.width))×\(Int(sz.height))@\(scr.maximumFramesPerSecond)Hz\(mirror)"
         }.joined(separator: ", ")
 
+        var accessoryInfo = ""
+        if #available(iOS 27.0, *) {
+            if let reg = externalAccessoryRegistration as? UISceneAccessoryRegistration {
+                accessoryInfo = " | Accessory27: avail=\(reg.isAvailable) enabled=\(reg.isEnabled)"
+            } else {
+                accessoryInfo = " | Accessory27: no-reg"
+            }
+        }
+
         coordinator.updateDisplayDiagnostics(
-            "Escenas (\(scenes.count)): \(sceneSummary.isEmpty ? "ninguna" : sceneSummary) | UIScreen (\(screens.count)): \(screenSummary.isEmpty ? "ninguna" : screenSummary)"
+            "Escenas (\(scenes.count)): \(sceneSummary.isEmpty ? "ninguna" : sceneSummary) | UIScreen (\(screens.count)): \(screenSummary.isEmpty ? "ninguna" : screenSummary)\(accessoryInfo)"
         )
     }
 
@@ -385,11 +421,13 @@ final class CompanionSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         appDelegate.primaryCompanionScene = windowScene
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = UIHostingController(
+        let rootVC = UIHostingController(
             rootView: RootCompanionShellView(coordinator: appDelegate.coordinator)
         )
+        window.rootViewController = rootVC
         self.window = window
         window.makeKeyAndVisible()
+        appDelegate.registerExternalDisplayAccessoryIfSupported(on: rootVC)
         appDelegate.reconcileExternalDisplays()
     }
 

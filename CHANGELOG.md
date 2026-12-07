@@ -2,6 +2,11 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-12-07
+
+### Corregido
+- **Compatibilidad iOS 27+ con `UISceneAccessory`**: registrado `UISceneAccessory.externalNonInteractive(sceneConfiguration:)` en el controlador raíz mediante `registerSceneAccessory(_:)` (API introducida en iOS 27.0) para habilitar la entrega del monitor HDMI/USB-C al `ExternalDisplaySceneDelegate` en iPhone/iPad con iOS 27.3+.
+
 ## [1.0.1] - 2026-12-07
 
 ### Añadido / Cambiado

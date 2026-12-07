@@ -71,21 +71,21 @@
           "NSPhotoLibraryUsageDescription": "Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
         }
       },
-      "version": "1.0.1",
-      "versionDate": "2026-12-07T08:56:38+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.1/SpanPane-1.0.1.ipa",
-      "versionDescription": "• Todas las funciones Pro activadas temporalmente: habilitado FeatureFlags.unlockAllProTemporarily = true para desbloquear sin restricciones toda la experiencia completa hasta nuevo aviso.\n• Rebaja del 50 % en ambos planes: Plan Anual pasa de 14,99 €/año a 7,49 €/año y Licencia Permanente pasa de 24,99 € a 12,49 € en Products.storekit y StoreKitBillingService.\n• Detección HDMI / Adaptadores USB-C y Modo Espejo: añadido soporte dual para roles de escena UIWindowSceneSessionRoleExternalDisplayNonInteractive y UIWindowSceneSessionRoleExternalDisplay, además de respaldo automático vía UIScreen.screens / UIScreen.didConnectNotification para sacar el adaptador HDMI del modo espejo y mostrar el escritorio a pantalla completa en el monitor.\n• Reconciliación automática y diagnóstico en vivo: re-escaneo automático al activar la app o conectar cables con retraso de handshake, botón manual *Buscar monitor HDMI / AirPlay* en el panel y telemetría de UIWindowScene / UIScreen visible en Soporte y diagnóstico.\n\nCompilación #2 (v1.0.1).",
-      "size": 1674101,
+      "version": "1.0.2",
+      "versionDate": "2026-12-07T09:12:49+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.2/SpanPane-1.0.2.ipa",
+      "versionDescription": "• Compatibilidad iOS 27+ con UISceneAccessory: registrado UISceneAccessory.externalNonInteractive(sceneConfiguration:) en el controlador raíz mediante registerSceneAccessory(_:) (API introducida en iOS 27.0) para habilitar la entrega del monitor HDMI/USB-C al ExternalDisplaySceneDelegate en iPhone/iPad con iOS 27.3+.\n\nCompilación #3 (v1.0.2).",
+      "size": 1674636,
       "versions": [
         {
-          "version": "1.0.1",
-          "buildVersion": "2",
-          "size": 1674101,
+          "version": "1.0.2",
+          "buildVersion": "3",
+          "size": 1674636,
           "minOSVersion": "17.6",
-          "sha256": "6f940e5ca7d33ce42002fb32aac2ff93a9c0ef52e4a79ddc3c5def73966378ab",
-          "date": "2026-12-07T08:56:38+00:00",
-          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.1/SpanPane-1.0.1.ipa",
-          "localizedDescription": "• Todas las funciones Pro activadas temporalmente: habilitado FeatureFlags.unlockAllProTemporarily = true para desbloquear sin restricciones toda la experiencia completa hasta nuevo aviso.\n• Rebaja del 50 % en ambos planes: Plan Anual pasa de 14,99 €/año a 7,49 €/año y Licencia Permanente pasa de 24,99 € a 12,49 € en Products.storekit y StoreKitBillingService.\n• Detección HDMI / Adaptadores USB-C y Modo Espejo: añadido soporte dual para roles de escena UIWindowSceneSessionRoleExternalDisplayNonInteractive y UIWindowSceneSessionRoleExternalDisplay, además de respaldo automático vía UIScreen.screens / UIScreen.didConnectNotification para sacar el adaptador HDMI del modo espejo y mostrar el escritorio a pantalla completa en el monitor.\n• Reconciliación automática y diagnóstico en vivo: re-escaneo automático al activar la app o conectar cables con retraso de handshake, botón manual *Buscar monitor HDMI / AirPlay* en el panel y telemetría de UIWindowScene / UIScreen visible en Soporte y diagnóstico.\n\nCompilación #2 (v1.0.1)."
+          "sha256": "bdd55001e7ce0d9d2b2b82d8f8d60ea0abb353b10070dcb8f640888673b374d3",
+          "date": "2026-12-07T09:12:49+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.2/SpanPane-1.0.2.ipa",
+          "localizedDescription": "• Compatibilidad iOS 27+ con UISceneAccessory: registrado UISceneAccessory.externalNonInteractive(sceneConfiguration:) en el controlador raíz mediante registerSceneAccessory(_:) (API introducida en iOS 27.0) para habilitar la entrega del monitor HDMI/USB-C al ExternalDisplaySceneDelegate en iPhone/iPad con iOS 27.3+.\n\nCompilación #3 (v1.0.2)."
         }
       ]
     }
@@ -95,7 +95,7 @@
       "title": "Lanzamiento SpanPane 1.0.0",
       "identifier": "spanpane-1-0-0-launch",
       "caption": "Escritorios virtuales por USB-C o AirPlay, visor PDF/Office, Smart Search y privacidad 100 % local.",
-      "date": "2026-12-07T08:56:38+00:00",
+      "date": "2026-12-07T09:12:49+00:00",
       "tintColor": "#FF9F5A",
       "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/og-card.png",
       "appID": "com.spanpane.app",
