@@ -72,12 +72,22 @@
           "NSPhotoLibraryAddUsageDescription": "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         }
       },
-      "version": "1.1.3",
-      "versionDate": "2026-12-07T22:52:00+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.3/SpanPane-1.1.3.ipa",
-      "versionDescription": "• Espejo interactivo 1:1 para ratón AssistiveTouch y toque directo: toca o haz clic con el ratón directamente sobre el espejo del escritorio (en el Trackpad o en «Controlar monitor directo (1:1)») para pulsar y arrastrar exactamente en esa coordenada del monitor 1920x1080.\n• Vista previa siempre visible en Modo Trackpad al conectar monitor externo para poder controlarlo al instante tanto con AssistiveTouch como por gesto relativo.\n\nCompilación #7 (v1.1.3).",
-      "size": 1991152,
+      "version": "1.1.4",
+      "versionDate": "2026-12-07T23:26:00+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.4/SpanPane-1.1.4.ipa",
+      "versionDescription": "• Eliminado el cuelgue al conectar monitor externo: corregido el bucle de mutación @Observable en ReparentableWebView.updateUIView y evitado que las vistas espejo del iPhone roben el WKWebView vivo del monitor externo.\n• Diagnóstico exacto de clic en Modo Trackpad (lastClickDiagnostic) para ver qué elemento del Dock/ventana o web recibe cada pulsación.\n• Registro seguro de webFrames y actualización idempotente en reconexión HDMI.\n\nCompilación #8 (v1.1.4).",
+      "size": 1999941,
       "versions": [
+        {
+          "version": "1.1.4",
+          "buildVersion": "8",
+          "size": 1999941,
+          "minOSVersion": "17.6",
+          "sha256": "5e04127564c6d63b8bcaf5306964525ebc97794a2fdc056d662899654c9906c0",
+          "date": "2026-12-07T23:26:00+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.4/SpanPane-1.1.4.ipa",
+          "localizedDescription": "• Eliminado el cuelgue al conectar monitor externo: corregido el bucle de mutación @Observable en ReparentableWebView.updateUIView y evitado que las vistas espejo del iPhone roben el WKWebView vivo del monitor externo.\n• Diagnóstico exacto de clic en Modo Trackpad (lastClickDiagnostic) para ver qué elemento del Dock/ventana o web recibe cada pulsación.\n• Registro seguro de webFrames y actualización idempotente en reconexión HDMI.\n\nCompilación #8 (v1.1.4)."
+        },
         {
           "version": "1.1.3",
           "buildVersion": "7",

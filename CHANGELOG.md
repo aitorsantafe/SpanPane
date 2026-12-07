@@ -2,6 +2,13 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.4] - 2026-12-08
+
+### Corregido
+- **Solucionado el cuelgue/bloqueo total al conectar el monitor externo**: eliminado el bucle infinito de redibujado provocado por mutar estado `@Observable` dentro de `ReparentableWebView.updateUIView` y evitado que las vistas espejo en iPhone (`isInteractiveCanvas == false`) roben o reacoplen la instancia viva de `WKWebView` entre las dos pantallas.
+- **Almacenamiento seguro de coordenadas WebView (`hitRegistry.setWebFrame`)**: movido el rectángulo del área web a un registro no observable dentro de `DesktopHitRegistry` y guardado idempotente en `updateDisplayDiagnostics` y `markExternalDisplayConnected`.
+- **Feedback directo en Trackpad (`lastClickDiagnostic`)**: muestra exactamente qué botón del Dock/ventana o coordenada web pulsó el clic.
+
 ## [1.1.3] - 2026-12-07
 
 ### Añadido

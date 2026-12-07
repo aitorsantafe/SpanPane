@@ -4,6 +4,7 @@ import WebKit
 
 /// S09 — Ventana flotante de navegador web multi-pestaña en resolución de escritorio.
 public struct DesktopBrowserWindowView: View {
+    @Environment(\.isInteractiveDesktopCanvas) private var isInteractiveCanvas
     @Bindable var coordinator: DesktopCoordinator
     let window: DesktopWindow
 
@@ -320,7 +321,7 @@ public struct DesktopBrowserWindowView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(DesignTokens.Colors.bg)
-            } else {
+            } else if isInteractiveCanvas {
                 ReparentableWebView(
                     tab: tab,
                     windowFrame: window.frame,
@@ -331,6 +332,36 @@ public struct DesktopBrowserWindowView: View {
                         + (showFindBar ? 32 : 0),
                     coordinator: coordinator
                 )
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onChange(of: proxy.frame(in: .named("DesktopCanvas")), initial: true) { _, newFrame in
+                                coordinator.hitRegistry.setWebFrame(newFrame, for: tab.windowID)
+                            }
+                    }
+                )
+            } else {
+                VStack(spacing: DesignTokens.Space.md) {
+                    Image(systemName: "safari.fill")
+                        .font(.system(size: 46))
+                        .foregroundStyle(DesignTokens.Colors.accent)
+                    Text(tab.title)
+                        .font(DesignTokens.Typography.lg)
+                        .foregroundStyle(DesignTokens.Colors.text)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                    Text(tab.url.absoluteString)
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.textMuted)
+                        .lineLimit(1)
+                    Text("Vista espejo en tiempo real • Pulsa o haz clic aquí para interactuar en el monitor externo")
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.accent)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(DesignTokens.Space.lg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DesignTokens.Colors.bg)
             }
         } else {
             ContentUnavailableView("Sin pestañas abiertas", systemImage: "globe")
@@ -490,15 +521,6 @@ public struct ReparentableWebView: UIViewRepresentable {
 
     public func updateUIView(_ uiView: UIView, context: Context) {
         attachWebView(into: uiView)
-        if isInteractiveCanvas {
-            let fallbackWebFrame = CGRect(
-                x: windowFrame.minX,
-                y: windowFrame.minY + topChromeOffset,
-                width: max(1, windowFrame.width),
-                height: max(1, windowFrame.height - topChromeOffset)
-            )
-            coordinator.webContentFrames[tab.windowID] = fallbackWebFrame
-        }
     }
 
     public func makeCoordinator() -> BridgeState {

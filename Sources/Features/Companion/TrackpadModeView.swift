@@ -39,15 +39,15 @@ public struct TrackpadModeView: View {
                 onMove: { coordinator.moveCursor(by: $0) },
                 onClick: { button in
                     coordinator.dispatchClick(button: button)
-                    tapLabel = button == .right ? "Clic derecho" : "Clic izquierdo"
+                    tapLabel = coordinator.lastClickDiagnostic ?? (button == .right ? "Clic derecho" : "Clic izquierdo")
                     tapPulseID = UUID()
                 },
                 onScroll: { coordinator.dispatchScroll(delta: $0) },
                 onThreeFingerSwipeUp: { closeTrackpad() }
             )
             .overlay(alignment: .topTrailing) {
-                if let tapLabel {
-                    Text(tapLabel)
+                if let badge = coordinator.lastClickDiagnostic ?? tapLabel {
+                    Text(badge)
                         .id(tapPulseID)
                         .font(DesignTokens.Typography.xs)
                         .foregroundStyle(DesignTokens.Colors.onAccent)

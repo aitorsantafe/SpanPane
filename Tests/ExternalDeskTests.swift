@@ -338,6 +338,12 @@ struct ExternalDeskTests {
         #expect(coordinator.cursorPosition.x <= 1280)
         #expect(coordinator.cursorPosition.y >= 0)
 
+        // hitRegistry hitTestWithID and non-observable setWebFrame storage
+        coordinator.hitRegistry.setWebFrame(CGRect(x: 40, y: 180, width: 900, height: 500), for: UUID())
+        coordinator.cursorPosition = CGPoint(x: 120, y: 120)
+        coordinator.dispatchClick(button: .left)
+        #expect(coordinator.lastClickDiagnostic?.contains("fg-btn") == true)
+
         // Direct webview click path when clicking inside open browser window (outside native hitRegistry targets)
         let beforePulse = coordinator.cursorState.clickPulseID
         if let firstWin = coordinator.visibleDesktopWindows.first {

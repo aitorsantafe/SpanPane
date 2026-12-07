@@ -193,7 +193,7 @@ public struct CompanionDashboardView: View {
                     Text("Panel de control")
                         .font(DesignTokens.Typography.xl)
                         .foregroundStyle(DesignTokens.Colors.text)
-                    Text("v1.1.3")
+                    Text("v1.1.4")
                         .font(DesignTokens.Typography.xs)
                         .foregroundStyle(DesignTokens.Colors.accent)
                         .padding(.horizontal, 7)

@@ -74,6 +74,7 @@ public final class DesktopCoordinator {
     public var webContentFrames: [UUID: CGRect] = [:]
     public var isPointerLockRequested = false {
         didSet {
+            guard isPointerLockRequested != oldValue else { return }
             onPointerLockPreferenceChanged?()
         }
     }
@@ -81,6 +82,7 @@ public final class DesktopCoordinator {
     public var userDisabledPointerLock = false
     public var mouseMoveEventCount = 0
     public var mouseButtonEventCount = 0
+    public var lastClickDiagnostic: String?
     public var isCursorVisible: Bool {
         get { cursorState.isVisible }
         set { cursorState.isVisible = newValue }
@@ -242,11 +244,15 @@ public final class DesktopCoordinator {
     }
 
     public func markExternalDisplayConnected(identifier: String, name: String, resolution: CGSize, refreshRate: Int) {
+        let previousResolution = effectiveExternalState.resolution
+        let wasConnected = externalDisplay.isConnected
         externalDisplay = .connected(displayName: name, resolution: resolution, refreshRate: refreshRate)
         displayProfile.screenIdentifier = identifier
         displayProfile.displayName = name
         let effectiveRes = effectiveExternalState.resolution
-        cursorPosition = CGPoint(x: effectiveRes.width / 2, y: effectiveRes.height / 2)
+        if !wasConnected || previousResolution != effectiveRes {
+            cursorPosition = CGPoint(x: effectiveRes.width / 2, y: effectiveRes.height / 2)
+        }
     }
 
     public func detachExternalDisplay() async {
@@ -256,6 +262,7 @@ public final class DesktopCoordinator {
     }
 
     public func updateDisplayDiagnostics(_ detail: String) {
+        guard displayDiagnosticsDetail != detail else { return }
         displayDiagnosticsDetail = detail
     }
 
@@ -714,8 +721,9 @@ public final class DesktopCoordinator {
         cursorState.clickPulseID = UUID()
         let point = cursorState.position
 
-        if button == .left, let nativeAction = hitRegistry.hitTest(point) {
-            nativeAction()
+        if button == .left, let hit = hitRegistry.hitTestWithID(point) {
+            lastClickDiagnostic = "Clic (\(Int(point.x)),\(Int(point.y))) → \(hit.id)"
+            hit.action()
             return
         }
 
@@ -731,12 +739,19 @@ public final class DesktopCoordinator {
                     width: max(1, hitWindow.frame.width),
                     height: max(1, hitWindow.frame.height - 134)
                 )
-                let webFrame = webContentFrames[hitWindow.id] ?? fallbackWebFrame
+                let webFrame = hitRegistry.webFrame(for: hitWindow.id) ?? webContentFrames[hitWindow.id] ?? fallbackWebFrame
                 let local = CGPoint(x: point.x - webFrame.minX, y: point.y - webFrame.minY)
                 if local.x >= 0, local.y >= 0, local.x <= webFrame.width, local.y <= webFrame.height {
+                    lastClickDiagnostic = "Clic (\(Int(point.x)),\(Int(point.y))) → Web (\(Int(local.x)),\(Int(local.y)))"
                     WebViewPool.shared.injectClick(tabID: tabID, localPoint: local, button: button)
+                } else {
+                    lastClickDiagnostic = "Clic (\(Int(point.x)),\(Int(point.y))) → Ventana \(hitWindow.title)"
                 }
+            } else {
+                lastClickDiagnostic = "Clic (\(Int(point.x)),\(Int(point.y))) → \(hitWindow.title)"
             }
+        } else {
+            lastClickDiagnostic = "Clic (\(Int(point.x)),\(Int(point.y))) → Fondo"
         }
         pendingClickToken = (UUID(), point, button)
     }
@@ -748,7 +763,7 @@ public final class DesktopCoordinator {
         if let hitWindow = visibleDesktopWindows.filter({ $0.frame.contains(point) }).last ?? windows.first(where: { $0.id == activeWindowID }),
            hitWindow.kind == .browser,
            let tabID = hitWindow.activeTabID ?? tabs(for: hitWindow.id).first?.id {
-            let webFrame = webContentFrames[hitWindow.id] ?? hitWindow.frame
+            let webFrame = hitRegistry.webFrame(for: hitWindow.id) ?? webContentFrames[hitWindow.id] ?? hitWindow.frame
             let local = CGPoint(x: max(0, point.x - webFrame.minX), y: max(0, point.y - webFrame.minY))
             WebViewPool.shared.injectScroll(tabID: tabID, localPoint: local, delta: adjusted)
         }

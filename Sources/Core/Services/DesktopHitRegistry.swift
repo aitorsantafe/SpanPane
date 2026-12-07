@@ -28,8 +28,21 @@ public final class DesktopHitRegistry {
     }
 
     private var targets: [String: Target] = [:]
+    private var webFrames: [UUID: CGRect] = [:]
 
     public init() {}
+
+    public func setWebFrame(_ frame: CGRect, for windowID: UUID) {
+        guard frame.width > 1, frame.height > 1 else {
+            webFrames.removeValue(forKey: windowID)
+            return
+        }
+        webFrames[windowID] = frame
+    }
+
+    public func webFrame(for windowID: UUID) -> CGRect? {
+        webFrames[windowID]
+    }
 
     public func register(id: String, frame: CGRect, zIndex: Double, action: @escaping @MainActor () -> Void) {
         guard frame.width > 1, frame.height > 1 else {
@@ -44,11 +57,17 @@ public final class DesktopHitRegistry {
     }
 
     public func hitTest(_ point: CGPoint) -> (@MainActor () -> Void)? {
-        targets.values
-            .filter { $0.frame.contains(point) }
-            .sorted { $0.zIndex < $1.zIndex }
-            .last?
-            .action
+        hitTestWithID(point)?.action
+    }
+
+    public func hitTestWithID(_ point: CGPoint) -> (id: String, action: @MainActor () -> Void)? {
+        guard let target = targets.values
+            .filter({ $0.frame.contains(point) })
+            .sorted(by: { $0.zIndex < $1.zIndex })
+            .last else {
+            return nil
+        }
+        return (target.id, target.action)
     }
 }
 

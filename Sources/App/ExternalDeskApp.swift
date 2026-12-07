@@ -248,12 +248,18 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             let bounds = secondaryScreen.bounds
             let fps = secondaryScreen.maximumFramesPerSecond
             let identifier = "hdmi-\(Int(bounds.width))x\(Int(bounds.height))"
-            coordinator.markExternalDisplayConnected(
-                identifier: identifier,
-                name: "Monitor Externo HDMI",
-                resolution: bounds.size,
-                refreshRate: fps
-            )
+            if case .connected(let currentName, let currentRes, _) = coordinator.externalDisplay,
+               currentName == "Monitor Externo HDMI",
+               currentRes == bounds.size {
+                // Already synced for this HDMI screen; avoid resetting cursor state on rescan.
+            } else {
+                coordinator.markExternalDisplayConnected(
+                    identifier: identifier,
+                    name: "Monitor Externo HDMI",
+                    resolution: bounds.size,
+                    refreshRate: fps
+                )
+            }
             updateDisplayDiagnostics()
             return
         }
