@@ -69,7 +69,7 @@ public struct CompanionDashboardView: View {
                         }
                         .tint(DesignTokens.Colors.accent)
 
-                        Text("En iPhone, si al activar la captura no mueve el puntero por cable/BT, activa Ajustes > Accesibilidad > Tocar > AssistiveTouch.")
+                        Text("En iPhone, AssistiveTouch limita su puntero gris a la pantalla del iPhone: abre Trackpad o «Controlar monitor (1:1)» y haz clic sobre el espejo interactivo para pulsar directamente en el monitor extendido.")
                             .font(.system(size: 11))
                             .foregroundStyle(DesignTokens.Colors.textMuted)
                     }
@@ -141,7 +141,7 @@ public struct CompanionDashboardView: View {
 
                 PrimaryCTA(
                     coordinator.externalDisplay.isConnected
-                        ? "Usar esta pantalla como 2ª pantalla"
+                        ? "Controlar monitor directo (1:1) / 2ª pantalla"
                         : "Abrir Escritorio a pantalla completa",
                     systemImage: "ipad.and.iphone",
                     variant: .secondary,
@@ -193,7 +193,7 @@ public struct CompanionDashboardView: View {
                     Text("Panel de control")
                         .font(DesignTokens.Typography.xl)
                         .foregroundStyle(DesignTokens.Colors.text)
-                    Text("v1.1.2")
+                    Text("v1.1.3")
                         .font(DesignTokens.Typography.xs)
                         .foregroundStyle(DesignTokens.Colors.accent)
                         .padding(.horizontal, 7)

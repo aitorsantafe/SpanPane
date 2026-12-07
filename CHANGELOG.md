@@ -2,6 +2,14 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.3] - 2026-12-07
+
+### Añadido
+- **Espejo interactivo 1:1 para ratón AssistiveTouch y toque directo**: nuevo componente `InteractiveDesktopMirrorView` (`moveCursorAbsolute` + `RemoteMirrorInputSurface`) integrado arriba en **Modo Trackpad** y a pantalla completa en **Controlar monitor directo (1:1)** para que cada clic/arrastre del ratón bajo *AssistiveTouch* (o del dedo) sobre la pantalla del iPhone actúe al instante en la coordenada proporcional del monitor externo (`1920×1080`).
+
+### Corregido
+- **Vista previa siempre activa en Modo Trackpad**: al conectar monitor externo, el Modo Trackpad muestra por defecto el espejo interactivo 1:1 encima del Trackpad OLED para controlar ventanas, Dock y webs directamente con AssistiveTouch o el dedo.
+
 ## [1.1.2] - 2026-12-07
 
 ### Añadido

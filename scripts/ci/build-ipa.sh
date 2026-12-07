@@ -9,7 +9,7 @@ SCHEME="ExternalDesk"
 APP_NAME="SpanPane"
 BUNDLE_ID="com.spanpane.app"
 BUILD_ROOT="${ROOT}/build"
-RAW_IPA_OUTPUT="${BUILD_IPA_OUTPUT:-build/ipa/SpanPane-1.1.2.ipa}"
+RAW_IPA_OUTPUT="${BUILD_IPA_OUTPUT:-build/ipa/SpanPane-1.1.3.ipa}"
 if [[ "${RAW_IPA_OUTPUT}" = /* ]]; then
   IPA_OUTPUT="${RAW_IPA_OUTPUT}"
 else

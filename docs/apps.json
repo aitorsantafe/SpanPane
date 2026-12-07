@@ -72,12 +72,22 @@
           "NSPhotoLibraryAddUsageDescription": "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         }
       },
-      "version": "1.1.2",
-      "versionDate": "2026-12-07T22:45:00+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.2/SpanPane-1.1.2.ipa",
-      "versionDescription": "• Clic instantáneo directo en navegador (WKWebView) sin depender de redibujado SwiftUI: dispatchClick, dispatchScroll y teclado virtual ya inyectan directamente en las webs del monitor 1920x1080.\n• Feedback visual del clic en pantalla externa: anillo naranja animado alrededor del cursor virtual al hacer clic + punta de flecha alineada exactamente al píxel del clic.\n• Aislamiento de vistas previas (isInteractiveCanvas) para que las miniaturas del iPhone nunca alteren las coordenadas del monitor HDMI.\n• Soporte mejorado para ratón físico USB por cable y Bluetooth en iPhone: auto-activación de captura al conectar monitor externo, handlerQueue principal en GCMouse, telemetría de movimientos/clics en vivo (Movs/Clics) y gestos UIKit para punteros indirectos.\n\nCompilación #6 (v1.1.2).",
-      "size": 1974238,
+      "version": "1.1.3",
+      "versionDate": "2026-12-07T22:52:00+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.3/SpanPane-1.1.3.ipa",
+      "versionDescription": "• Espejo interactivo 1:1 para ratón AssistiveTouch y toque directo: toca o haz clic con el ratón directamente sobre el espejo del escritorio (en el Trackpad o en «Controlar monitor directo (1:1)») para pulsar y arrastrar exactamente en esa coordenada del monitor 1920x1080.\n• Vista previa siempre visible en Modo Trackpad al conectar monitor externo para poder controlarlo al instante tanto con AssistiveTouch como por gesto relativo.\n\nCompilación #7 (v1.1.3).",
+      "size": 1991152,
       "versions": [
+        {
+          "version": "1.1.3",
+          "buildVersion": "7",
+          "size": 1991152,
+          "minOSVersion": "17.6",
+          "sha256": "239d997ab7c3ed79971017b6480dd2450c70b67102326559cface6e01393044a",
+          "date": "2026-12-07T22:52:00+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.3/SpanPane-1.1.3.ipa",
+          "localizedDescription": "• Espejo interactivo 1:1 para ratón AssistiveTouch y toque directo: toca o haz clic con el ratón directamente sobre el espejo del escritorio (en el Trackpad o en «Controlar monitor directo (1:1)») para pulsar y arrastrar exactamente en esa coordenada del monitor 1920x1080.\n• Vista previa siempre visible en Modo Trackpad al conectar monitor externo para poder controlarlo al instante tanto con AssistiveTouch como por gesto relativo.\n\nCompilación #7 (v1.1.3)."
+        },
         {
           "version": "1.1.2",
           "buildVersion": "6",

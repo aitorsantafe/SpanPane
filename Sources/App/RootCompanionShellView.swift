@@ -84,66 +84,34 @@ public struct RootCompanionShellView: View {
     }
 
     private var simulatedExternalPreview: some View {
-        GeometryReader { geo in
-            let scale = min(geo.size.width / 1280.0, geo.size.height / 720.0)
-            ExternalDesktopView(coordinator: coordinator, isInteractiveCanvas: false)
-                .frame(width: 1280, height: 720)
-                .scaleEffect(scale, anchor: .center)
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
-        }
-        .background(DesignTokens.Colors.bg)
+        InteractiveDesktopMirrorView(coordinator: coordinator)
     }
 }
 
-/// Permite usar la propia pantalla del iPhone/iPad como pantalla completa interactiva (y 2ª pantalla si hay monitor).
+/// Permite controlar el monitor externo 1:1 desde el iPhone (compatible con AssistiveTouch y dedo) o usar el iPhone como 2ª pantalla.
 private struct SecondaryPhoneMonitorView: View {
     @Bindable var coordinator: DesktopCoordinator
+    @State private var controlExternalMonitorDirectly = true
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            ExternalDesktopView(
-                coordinator: coordinator,
-                isInteractiveCanvas: !coordinator.externalDisplay.isConnected
-            )
-
-            HStack(spacing: DesignTokens.Space.xs) {
-                if coordinator.isPhysicalMouseConnected {
-                    Button {
-                        coordinator.isPointerLockRequested.toggle()
-                        coordinator.userDisabledPointerLock = !coordinator.isPointerLockRequested
-                    } label: {
-                        Label(
-                            coordinator.isPointerLockRequested ? "Ratón capturado" : "Capturar ratón",
-                            systemImage: "computermouse.fill"
-                        )
-                        .font(DesignTokens.Typography.xs)
-                        .foregroundStyle(coordinator.isPointerLockRequested ? DesignTokens.Colors.onAccent : DesignTokens.Colors.text)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(coordinator.isPointerLockRequested ? DesignTokens.Colors.accent : DesignTokens.Colors.surfaceElevated.opacity(0.9))
-                        .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
+        VStack(spacing: 0) {
+            if coordinator.externalDisplay.isConnected && controlExternalMonitorDirectly {
+                controlHeaderBar
+                InteractiveDesktopMirrorView(coordinator: coordinator)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ZStack(alignment: .topTrailing) {
+                    ExternalDesktopView(
+                        coordinator: coordinator,
+                        isInteractiveCanvas: !coordinator.externalDisplay.isConnected
+                    )
+                    controlHeaderBar
                 }
-
-                Button {
-                    if !coordinator.externalDisplay.isConnected {
-                        coordinator.isPointerLockRequested = false
-                    }
-                    coordinator.activeSheet = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 26))
-                        .foregroundStyle(DesignTokens.Colors.text)
-                        .padding(DesignTokens.Space.sm)
-                }
-                .accessibilityLabel("Cerrar pantalla completa")
             }
-            .padding(DesignTokens.Space.sm)
         }
         .background(DesignTokens.Colors.bg.ignoresSafeArea())
         .onAppear {
+            controlExternalMonitorDirectly = coordinator.externalDisplay.isConnected
             if coordinator.isPhysicalMouseConnected && !coordinator.userDisabledPointerLock {
                 coordinator.isPointerLockRequested = true
             }
@@ -153,5 +121,64 @@ private struct SecondaryPhoneMonitorView: View {
                 coordinator.isPointerLockRequested = false
             }
         }
+    }
+
+    private var controlHeaderBar: some View {
+        HStack(spacing: DesignTokens.Space.xs) {
+            if coordinator.externalDisplay.isConnected {
+                Button {
+                    controlExternalMonitorDirectly.toggle()
+                } label: {
+                    Label(
+                        controlExternalMonitorDirectly ? "Control monitor (1:1)" : "2ª Pantalla",
+                        systemImage: controlExternalMonitorDirectly ? "cursorarrow.and.square.on.square.dashed" : "ipad.and.iphone"
+                    )
+                    .font(DesignTokens.Typography.xs)
+                    .foregroundStyle(DesignTokens.Colors.onAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(DesignTokens.Colors.accent.opacity(0.92))
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer()
+
+            if coordinator.isPhysicalMouseConnected {
+                Button {
+                    coordinator.isPointerLockRequested.toggle()
+                    coordinator.userDisabledPointerLock = !coordinator.isPointerLockRequested
+                } label: {
+                    Label(
+                        coordinator.isPointerLockRequested ? "Ratón capturado" : "Capturar ratón",
+                        systemImage: "computermouse.fill"
+                    )
+                    .font(DesignTokens.Typography.xs)
+                    .foregroundStyle(coordinator.isPointerLockRequested ? DesignTokens.Colors.onAccent : DesignTokens.Colors.text)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(coordinator.isPointerLockRequested ? DesignTokens.Colors.accent : DesignTokens.Colors.surfaceElevated.opacity(0.9))
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Button {
+                if !coordinator.externalDisplay.isConnected {
+                    coordinator.isPointerLockRequested = false
+                }
+                coordinator.activeSheet = nil
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 24))
+                    .foregroundStyle(DesignTokens.Colors.text)
+                    .padding(DesignTokens.Space.xs)
+            }
+            .accessibilityLabel("Cerrar pantalla completa")
+        }
+        .padding(.horizontal, DesignTokens.Space.sm)
+        .padding(.vertical, DesignTokens.Space.xs)
+        .background(DesignTokens.Colors.surface.opacity(0.92))
     }
 }

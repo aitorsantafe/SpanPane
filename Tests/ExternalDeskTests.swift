@@ -331,6 +331,13 @@ struct ExternalDeskTests {
         coordinator.isPointerLockRequested = true
         #expect(lockUpdates == 1)
 
+        // Absolute cursor mapping for 1:1 interactive remote mirror canvas
+        coordinator.moveCursorAbsolute(to: CGPoint(x: 960, y: 540))
+        #expect(coordinator.cursorPosition == CGPoint(x: 960, y: 540))
+        coordinator.moveCursorAbsolute(to: CGPoint(x: 9999, y: -50))
+        #expect(coordinator.cursorPosition.x <= 1280)
+        #expect(coordinator.cursorPosition.y >= 0)
+
         // Direct webview click path when clicking inside open browser window (outside native hitRegistry targets)
         let beforePulse = coordinator.cursorState.clickPulseID
         if let firstWin = coordinator.visibleDesktopWindows.first {

@@ -73,7 +73,7 @@ public struct TrackpadModeView: View {
         .background(DesignTokens.Colors.bg.ignoresSafeArea())
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
-            showLivePreview = !coordinator.externalDisplay.isConnected || coordinator.isSimulatedDisplayActive
+            showLivePreview = true
             if coordinator.isPhysicalMouseConnected && !coordinator.userDisabledPointerLock {
                 coordinator.isPointerLockRequested = true
             }
@@ -97,21 +97,19 @@ public struct TrackpadModeView: View {
     }
 
     private var liveDesktopPreview: some View {
-        GeometryReader { geo in
-            let scale = min(geo.size.width / 1280.0, geo.size.height / 720.0)
-            ExternalDesktopView(coordinator: coordinator, isInteractiveCanvas: false)
-                .frame(width: 1280, height: 720)
-                .scaleEffect(scale, anchor: .center)
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
+        VStack(spacing: 4) {
+            InteractiveDesktopMirrorView(coordinator: coordinator)
+                .frame(height: 210)
+                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+                .overlay(
+                    RoundedRectangle(cornerRadius: DesignTokens.Radius.md)
+                        .stroke(DesignTokens.Colors.border, lineWidth: 1)
+                )
+            Text("Espejo interactivo 1:1 — toca o pulsa con el ratón aquí arriba para hacer clic directo en ese punto del monitor")
+                .font(.system(size: 10))
+                .foregroundStyle(DesignTokens.Colors.textMuted)
+                .lineLimit(1)
         }
-        .frame(height: 185)
-        .background(DesignTokens.Colors.bg)
-        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
-        .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.md)
-                .stroke(DesignTokens.Colors.border, lineWidth: 1)
-        )
     }
 
     private var topUtilityBar: some View {
@@ -432,5 +430,204 @@ private final class TrackpadSurfaceUIView: UIView {
         peakTouchCount = 0
         totalTravel = 0
         isDraggingCursor = false
+    }
+}
+
+// MARK: - Interactive 1:1 Remote Mirror Canvas (Finger & AssistiveTouch Mouse)
+
+public struct InteractiveDesktopMirrorView: View {
+    @Bindable var coordinator: DesktopCoordinator
+
+    public init(coordinator: DesktopCoordinator) {
+        self.coordinator = coordinator
+    }
+
+    public var body: some View {
+        let extSize = coordinator.effectiveExternalState.resolution
+        let safeW = max(1, extSize.width)
+        let safeH = max(1, extSize.height)
+
+        GeometryReader { geo in
+            let scale = min(geo.size.width / safeW, geo.size.height / safeH)
+            let fitW = safeW * scale
+            let fitH = safeH * scale
+
+            ZStack {
+                ExternalDesktopView(coordinator: coordinator, isInteractiveCanvas: false)
+                    .frame(width: safeW, height: safeH)
+                    .scaleEffect(scale, anchor: .center)
+                    .frame(width: fitW, height: fitH)
+                    .clipped()
+
+                RemoteMirrorInputSurface(
+                    targetResolution: CGSize(width: safeW, height: safeH),
+                    onHoverMove: { point in
+                        coordinator.moveCursorAbsolute(to: point)
+                    },
+                    onTapAt: { point, button in
+                        coordinator.moveCursorAbsolute(to: point)
+                        coordinator.dispatchClick(button: button)
+                    },
+                    onDragTo: { point in
+                        coordinator.moveCursorAbsolute(to: point)
+                    }
+                )
+                .frame(width: fitW, height: fitH)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .background(DesignTokens.Colors.bg)
+    }
+}
+
+private struct RemoteMirrorInputSurface: UIViewRepresentable {
+    let targetResolution: CGSize
+    let onHoverMove: (CGPoint) -> Void
+    let onTapAt: (CGPoint, PointerButton) -> Void
+    let onDragTo: (CGPoint) -> Void
+
+    func makeUIView(context: Context) -> RemoteMirrorSurfaceUIView {
+        let view = RemoteMirrorSurfaceUIView()
+        view.backgroundColor = .clear
+        view.isMultipleTouchEnabled = true
+        view.targetResolution = targetResolution
+        view.onHoverMove = { context.coordinator.parent.onHoverMove($0) }
+        view.onTapAt = { pt, btn in context.coordinator.parent.onTapAt(pt, btn) }
+        view.onDragTo = { context.coordinator.parent.onDragTo($0) }
+        return view
+    }
+
+    func updateUIView(_ uiView: RemoteMirrorSurfaceUIView, context: Context) {
+        uiView.targetResolution = targetResolution
+        context.coordinator.parent = self
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    @MainActor
+    final class Coordinator {
+        var parent: RemoteMirrorInputSurface
+        init(parent: RemoteMirrorInputSurface) {
+            self.parent = parent
+        }
+    }
+}
+
+@MainActor
+private final class RemoteMirrorSurfaceUIView: UIView {
+    var targetResolution = CGSize(width: 1280, height: 720)
+    var onHoverMove: ((CGPoint) -> Void)?
+    var onTapAt: ((CGPoint, PointerButton) -> Void)?
+    var onDragTo: ((CGPoint) -> Void)?
+
+    private var activeTouches: Set<UITouch> = []
+    private var startPoint: CGPoint?
+    private var lastPoint: CGPoint?
+    private var gestureStartTime: Date?
+    private var peakTouchCount = 0
+    private var maxTravel: CGFloat = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleHover(_:)))
+        hover.allowedTouchTypes = [
+            NSNumber(value: UITouch.TouchType.direct.rawValue),
+            NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)
+        ]
+        hover.cancelsTouchesInView = false
+        addGestureRecognizer(hover)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
+        if recognizer.state == .began || recognizer.state == .changed {
+            onHoverMove?(mapToDesktop(recognizer.location(in: self)))
+        }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        if activeTouches.isEmpty {
+            gestureStartTime = Date()
+            peakTouchCount = 0
+            maxTravel = 0
+            startPoint = touches.first?.location(in: self)
+        }
+        for touch in touches {
+            activeTouches.insert(touch)
+            lastPoint = touch.location(in: self)
+        }
+        peakTouchCount = max(peakTouchCount, activeTouches.count)
+        if peakTouchCount == 1, let p = lastPoint {
+            onDragTo?(mapToDesktop(p))
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        guard let touch = touches.first else { return }
+        let loc = touch.location(in: self)
+        lastPoint = loc
+        if let startPoint {
+            maxTravel = max(maxTravel, hypot(loc.x - startPoint.x, loc.y - startPoint.y))
+        }
+        if activeTouches.count == 1 {
+            onDragTo?(mapToDesktop(loc))
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        for touch in touches {
+            let loc = touch.location(in: self)
+            lastPoint = loc
+            if let startPoint {
+                maxTravel = max(maxTravel, hypot(loc.x - startPoint.x, loc.y - startPoint.y))
+            }
+            activeTouches.remove(touch)
+        }
+
+        if activeTouches.isEmpty {
+            let elapsed = Date().timeIntervalSince(gestureStartTime ?? Date())
+            if elapsed < 0.70, let loc = lastPoint {
+                let target = mapToDesktop(loc)
+                if peakTouchCount == 1 && maxTravel < 22 {
+                    onTapAt?(target, .left)
+                } else if peakTouchCount == 2 && maxTravel < 26 {
+                    onTapAt?(target, .right)
+                }
+            }
+            gestureStartTime = nil
+            peakTouchCount = 0
+            maxTravel = 0
+            startPoint = nil
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        for touch in touches {
+            activeTouches.remove(touch)
+        }
+        if activeTouches.isEmpty {
+            gestureStartTime = nil
+            peakTouchCount = 0
+            maxTravel = 0
+            startPoint = nil
+        }
+    }
+
+    private func mapToDesktop(_ point: CGPoint) -> CGPoint {
+        let w = max(1, bounds.width)
+        let h = max(1, bounds.height)
+        let nx = min(max(point.x / w, 0), 1)
+        let ny = min(max(point.y / h, 0), 1)
+        return CGPoint(x: nx * targetResolution.width, y: ny * targetResolution.height)
     }
 }

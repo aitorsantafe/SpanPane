@@ -700,6 +700,15 @@ public final class DesktopCoordinator {
         cursorState.isVisible = true
     }
 
+    public func moveCursorAbsolute(to point: CGPoint) {
+        let size = effectiveExternalState.resolution
+        cursorState.position = CGPoint(
+            x: min(max(point.x, 0), max(1, size.width - 2)),
+            y: min(max(point.y, 0), max(1, size.height - 2))
+        )
+        cursorState.isVisible = true
+    }
+
     public func dispatchClick(button: PointerButton = .left) {
         cursorState.isVisible = true
         cursorState.clickPulseID = UUID()
