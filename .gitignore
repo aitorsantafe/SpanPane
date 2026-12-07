@@ -1,0 +1,15 @@
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/
+*.xcworkspace/
+!default.xcworkspace
+xcuserdata/
+.swiftpm/
+Packages/
+.env
+.env.*
+!.env.example
+Config/*.xcconfig
+!Config/*.xcconfig.example
+replica/

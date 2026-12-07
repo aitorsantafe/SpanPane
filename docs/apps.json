@@ -1,0 +1,105 @@
+{
+  "name": "SpanPane · Fuente Oficial",
+  "identifier": "com.spanpane.app.sidestore",
+  "subtitle": "Escritorio multi-ventana para iPhone y iPad",
+  "description": "Fuente oficial de SideStore para SpanPane, desarrollada por Aitor Santafe. Incluye firmas de compilación verificadas, historial de versiones, permisos transparentes y capturas de pantalla.",
+  "iconURL": "https://aitorsantafe.github.io/SpanPane/icon.png",
+  "website": "https://aitorsantafe.github.io/SpanPane/",
+  "tintColor": "#FF9F5A",
+  "featuredApps": [
+    "com.spanpane.app"
+  ],
+  "apps": [
+    {
+      "name": "SpanPane",
+      "bundleIdentifier": "com.spanpane.app",
+      "developerName": "Aitor Santafe",
+      "subtitle": "Ventanas reales en tu monitor externo",
+      "localizedDescription": "Convierte tu iPhone o iPad en un espacio de trabajo multi-ventana al conectarlo por USB-C, HDMI o AirPlay a cualquier monitor externo o televisor, sin barras negras ni suscripciones semanales.\n\nFUNCIONES PRINCIPALES\n• Escritorios virtuales y ventanas flotantes: mueve, redimensiona, minimiza y organiza varios escritorios independientes con rotación horizontal o vertical y ajuste anti-recorte.\n• Navegador de escritorio multi-pestaña: User-Agent desktop completo, barra de marcadores, importación HTML/CSV en Keychain local, gestor de descargas y bloqueador de anuncios y rastreadores integrado (WKContentRuleList) global y por dominio.\n• Fallback móvil en un toque: si un formulario o iframe externo bloquea clics remotos, pasa la pestaña viva al iPhone y devuélvela al monitor sin recargar.\n• Búsqueda Instantánea (⌥Space) y Cajón de Apps: fija cualquier web al Dock y encuentra apps, archivos en sandbox, cálculos matemáticos, conversiones o eventos al instante.\n• Suite local sin conexión: Explorador de archivos, visor y anotador de PDF (PDFKit), visor Office (QuickLook), Notas rápidas, Calculadora, Calendario/Recordatorios (EventKit), Fototeca y reproductor multimedia.\n• Control flexible: usa ratón, teclado y mando Bluetooth (con guía de 5 pasos de AssistiveTouch para aislar el puntero en el monitor) o convierte el iPhone en un trackpad OLED oscuro con barra IME.\n\nPRIVACIDAD REAL\n• Cero cuentas de usuario, cero servidores propios y cero telemetría de navegación.\n• Tus archivos, pestañas, marcadores y contraseñas importadas permanecen cifrados en tu dispositivo (con sincronización iCloud opcional).\n\nCOMPATIBILIDAD\n• Requiere iOS 17.6+ con salida de vídeo por USB-C/adaptador HDMI o AirPlay. Por restricciones del sandbox de iOS, las ventanas ejecutan aplicaciones web en modo escritorio y las herramientas integradas de SpanPane (no apps nativas externas).",
+      "iconURL": "https://aitorsantafe.github.io/SpanPane/icon.png",
+      "tintColor": "#FF9F5A",
+      "category": "productivity",
+      "screenshotURLs": [
+        "https://aitorsantafe.github.io/SpanPane/assets/desktop-preview.png",
+        "https://aitorsantafe.github.io/SpanPane/assets/dashboard.png",
+        "https://aitorsantafe.github.io/SpanPane/assets/trackpad.png",
+        "https://aitorsantafe.github.io/SpanPane/assets/onboarding.png",
+        "https://aitorsantafe.github.io/SpanPane/assets/settings.png",
+        "https://aitorsantafe.github.io/SpanPane/assets/paywall.png"
+      ],
+      "screenshots": {
+        "iphone": [
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/desktop-preview.png",
+            "width": 1206,
+            "height": 2622
+          },
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/dashboard.png",
+            "width": 1206,
+            "height": 2622
+          },
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/trackpad.png",
+            "width": 1206,
+            "height": 2622
+          },
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/onboarding.png",
+            "width": 1206,
+            "height": 2622
+          },
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/settings.png",
+            "width": 1206,
+            "height": 2622
+          },
+          {
+            "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/paywall.png",
+            "width": 1206,
+            "height": 2622
+          }
+        ]
+      },
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Necesaria para activar la cámara en videollamadas dentro del navegador en pantalla externa.",
+          "NSMicrophoneUsageDescription": "Necesario para usar el micrófono durante llamadas y reuniones web en pantalla externa.",
+          "NSCalendarsFullAccessUsageDescription": "Permite mostrar tus próximos eventos del calendario en el escritorio y en Búsqueda Inteligente.",
+          "NSRemindersFullAccessUsageDescription": "Permite consultar y gestionar tus recordatorios desde la app de escritorio.",
+          "NSPhotoLibraryUsageDescription": "Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
+        }
+      },
+      "version": "1.0.0",
+      "versionDate": "2026-12-07T08:11:55+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.0/SpanPane-1.0.0.ipa",
+      "versionDescription": "• Escritorios virtuales y gestor de ventanas (UIWindowScene): soporte para pantallas externas por USB-C / HDMI y modo inalámbrico AirPlay con escritorios múltiples, rotación vertical/horizontal y márgenes anti-recorte.\n• Navegador de escritorio multi-pestaña (WebKit): User-Agent de escritorio completo, barra de marcadores, importación de marcadores HTML y contraseñas CSV en Keychain local, gestor de descargas con popover y bloqueador de anuncios/rastreadores (WKContentRuleList) global y por dominio.\n• Fallback móvil instantáneo: reparenting de la pestaña activa hacia el iPhone sin recarga para formularios o <iframe> que bloquean interacción remota.\n• Entrada híbrida y guía AssistiveTouch: trackpad OLED oscuro con gestos multitáctiles y barra IME, soporte para ratón/teclado/mando Bluetooth (GCMouse, GCKeyboard, GCController) y guía paso a paso de 5 pasos de AssistiveTouch para aislar el puntero en el monitor.\n• Búsqueda Instantánea (⌥Space) y Cajón de Apps: fijado de aplicaciones web en el Dock, cálculo rápido de expresiones, conversiones y búsqueda unificada de archivos y eventos.\n• Suite local integrada: Gestor de archivos en sandbox, visor y anotador PDF (PDFKit), visor Office (QuickLook), Notas rápidas, Calculadora, Calendario y Recordatorios (EventKit), Fototeca (PhotosUI) y reproductor multimedia (AVKit).\n• Privacidad, diagnóstico y monetización StoreKit 2: persistencia SQLite local con sincronización iCloud opcional (NSUbiquitousKeyValueStore), pantalla de diagnóstico de hardware en Soporte, prueba gratuita de 7 días, suscripción anual (14,99 €/año) y licencia permanente (24,99 €).\n• Empaquetado y distribución SideStore: catálogo de iconos Assets.xcassets (1024×1024), manifiesto apps.json con permisos detallados, historial de versiones y capturas oficiales.\n\nCompilación #1 (v1.0.0).",
+      "size": 1657448,
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "size": 1657448,
+          "minOSVersion": "17.6",
+          "sha256": "4a60d4ff9daed083a98adca97d3cbdb7605163e75461b530e0ee17051e362007",
+          "date": "2026-12-07T08:11:55+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.0/SpanPane-1.0.0.ipa",
+          "localizedDescription": "• Escritorios virtuales y gestor de ventanas (UIWindowScene): soporte para pantallas externas por USB-C / HDMI y modo inalámbrico AirPlay con escritorios múltiples, rotación vertical/horizontal y márgenes anti-recorte.\n• Navegador de escritorio multi-pestaña (WebKit): User-Agent de escritorio completo, barra de marcadores, importación de marcadores HTML y contraseñas CSV en Keychain local, gestor de descargas con popover y bloqueador de anuncios/rastreadores (WKContentRuleList) global y por dominio.\n• Fallback móvil instantáneo: reparenting de la pestaña activa hacia el iPhone sin recarga para formularios o <iframe> que bloquean interacción remota.\n• Entrada híbrida y guía AssistiveTouch: trackpad OLED oscuro con gestos multitáctiles y barra IME, soporte para ratón/teclado/mando Bluetooth (GCMouse, GCKeyboard, GCController) y guía paso a paso de 5 pasos de AssistiveTouch para aislar el puntero en el monitor.\n• Búsqueda Instantánea (⌥Space) y Cajón de Apps: fijado de aplicaciones web en el Dock, cálculo rápido de expresiones, conversiones y búsqueda unificada de archivos y eventos.\n• Suite local integrada: Gestor de archivos en sandbox, visor y anotador PDF (PDFKit), visor Office (QuickLook), Notas rápidas, Calculadora, Calendario y Recordatorios (EventKit), Fototeca (PhotosUI) y reproductor multimedia (AVKit).\n• Privacidad, diagnóstico y monetización StoreKit 2: persistencia SQLite local con sincronización iCloud opcional (NSUbiquitousKeyValueStore), pantalla de diagnóstico de hardware en Soporte, prueba gratuita de 7 días, suscripción anual (14,99 €/año) y licencia permanente (24,99 €).\n• Empaquetado y distribución SideStore: catálogo de iconos Assets.xcassets (1024×1024), manifiesto apps.json con permisos detallados, historial de versiones y capturas oficiales.\n\nCompilación #1 (v1.0.0)."
+        }
+      ]
+    }
+  ],
+  "news": [
+    {
+      "title": "Lanzamiento SpanPane 1.0.0",
+      "identifier": "spanpane-1-0-0-launch",
+      "caption": "Escritorios virtuales por USB-C o AirPlay, visor PDF/Office, Smart Search y privacidad 100 % local.",
+      "date": "2026-12-07T08:11:55+00:00",
+      "tintColor": "#FF9F5A",
+      "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/og-card.png",
+      "appID": "com.spanpane.app",
+      "notify": false
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+name: ExternalDesk
+options:
+  bundleIdPrefix: com.spanpane
+  deploymentTarget:
+    iOS: "17.6"
+  xcodeVersion: "16.0"
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  ExternalDesk:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources/Assets.xcassets
+      - path: Resources/PrivacyInfo.xcprivacy
+      - path: Resources/Products.storekit
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: es
+        CFBundleDisplayName: SpanPane
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        NSCameraUsageDescription: "Necesaria para activar la cámara en videollamadas dentro del navegador en pantalla externa."
+        NSMicrophoneUsageDescription: "Necesario para usar el micrófono durante llamadas y reuniones web en pantalla externa."
+        NSCalendarsFullAccessUsageDescription: "Permite mostrar tus próximos eventos del calendario en el escritorio y en Búsqueda Inteligente."
+        NSRemindersFullAccessUsageDescription: "Permite consultar y gestionar tus recordatorios desde la app de escritorio."
+        NSPhotoLibraryUsageDescription: "Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CompanionSceneDelegate
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: External Display Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ExternalDisplaySceneDelegate
+    settings:
+      base:
+        PRODUCT_NAME: SpanPane
+        PRODUCT_MODULE_NAME: ExternalDesk
+        PRODUCT_BUNDLE_IDENTIFIER: com.spanpane.app
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  ExternalDeskTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ExternalDesk
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spanpane.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SpanPane.app/SpanPane"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  ExternalDeskUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: ExternalDesk
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.spanpane.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ExternalDesk
+
+schemes:
+  ExternalDesk:
+    build:
+      targets:
+        ExternalDesk: all
+        ExternalDeskTests: [test]
+        ExternalDeskUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - ExternalDeskTests
+        - ExternalDeskUITests

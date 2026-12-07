@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpanPane — Tu pantalla grande, desde tu bolsillo</title>
+  <meta name="description" content="Conecta tu iPhone o iPad a cualquier monitor o televisor por USB-C/HDMI o AirPlay y trabaja con ventanas flotantes reales sin barras negras ni suscripciones semanales.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SpanPane — Escritorio multi-ventana para iPhone y iPad">
+  <meta property="og:description" content="Escritorios virtuales, navegador desktop multi-pestaña, visor PDF/Office, Smart Search (⌥Space) y trackpad OLED oscuro 100 % local.">
+  <meta property="og:image" content="https://aitorsantafe.github.io/SpanPane/assets/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="stylesheet" href="./tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.55;
+    }
+    a { color: var(--color-accent); }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 var(--space-4); }
+    header {
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-4) 0;
+    }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--color-text); text-decoration: none; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .nav-links { display: flex; gap: var(--space-5); font-size: 14px; flex-wrap: wrap; }
+    .nav-links a { color: var(--color-text-muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--color-text); }
+    .hero {
+      padding: var(--space-8) 0 var(--space-7);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: var(--space-7);
+      align-items: center;
+    }
+    .badge-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-accent);
+      background: var(--color-surface);
+      border: 1px solid var(--color-accent);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: var(--space-3);
+    }
+    h1 { font-family: var(--font-display); font-size: clamp(32px, 5vw, 48px); line-height: 1.1; margin: 0 0 var(--space-4); }
+    h2 { font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); margin: 0 0 var(--space-4); }
+    .lead { color: var(--color-text-muted); font-size: 18px; margin: 0 0 var(--space-5); }
+    .cta-row { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+    .cta {
+      display: inline-block;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-weight: 600;
+      text-decoration: none;
+      padding: 14px 22px;
+      border-radius: var(--radius-lg);
+    }
+    .cta-secondary {
+      display: inline-block;
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      font-weight: 600;
+      text-decoration: none;
+      padding: 14px 22px;
+      border-radius: var(--radius-lg);
+    }
+    .shot {
+      width: 100%;
+      max-width: 300px;
+      display: block;
+      margin: 0 auto;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--color-border);
+      box-shadow: var(--shadow-window);
+    }
+    section { padding: var(--space-7) 0; border-top: 1px solid var(--color-border); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+    .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+    .gallery-item { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-3); text-align: center; }
+    .gallery-item img { width: 100%; border-radius: var(--radius-md); display: block; margin-bottom: var(--space-2); }
+    .gallery-item span { font-size: 13px; color: var(--color-text-muted); }
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+    }
+    .card h3 { margin: 0 0 var(--space-2); font-size: 18px; }
+    .card p { margin: 0; color: var(--color-text-muted); font-size: 15px; }
+    .price-val { font-size: 28px; font-weight: 700; margin: var(--space-2) 0; color: var(--color-accent); }
+    .faq-item { margin-bottom: var(--space-3); }
+    .source-box {
+      margin-top: var(--space-4);
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--color-accent);
+      word-break: break-all;
+    }
+    code, kbd {
+      background: var(--color-surface-elevated, #212836);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    footer {
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-6) 0;
+      color: var(--color-text-muted);
+      font-size: 14px;
+    }
+    @media (max-width: 820px) {
+      .hero, .grid-2, .grid-3, .gallery { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="./index.html">
+        <img src="./icon.png" alt="Icono de SpanPane">
+        <span>SpanPane</span>
+      </a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="#capturas">Capturas</a>
+        <a href="#funciones">Funciones</a>
+        <a href="#sidestore">SideStore</a>
+        <a href="#precios">Precios</a>
+        <a href="./support.html">Soporte</a>
+        <a href="./privacy.html">Privacidad</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container hero">
+      <div>
+        <span class="badge-pill">iOS 17.6+ · USB-C / HDMI / AirPlay</span>
+        <h1>Tu pantalla grande, desde tu bolsillo.</h1>
+        <p class="lead">
+          Conecta tu iPhone o iPad a cualquier monitor, televisor o proyector y trabaja en un escritorio real con ventanas flotantes, sin barras negras ni suscripciones semanales abusivas.
+        </p>
+        <div class="cta-row">
+          <a class="cta" href="sidestore://source?url=https://aitorsantafe.github.io/SpanPane/apps.json">Añadir fuente en SideStore</a>
+          <a class="cta-secondary" href="https://github.com/aitorsantafe/SpanPane">Ver en GitHub</a>
+        </div>
+      </div>
+      <div>
+        <img class="shot" src="./assets/desktop-preview.png" alt="Vista previa del escritorio de SpanPane con ventanas flotantes, widgets y barra Dock">
+      </div>
+    </div>
+
+    <section id="capturas" aria-labelledby="capturas-titulo">
+      <div class="container">
+        <h2 id="capturas-titulo">Capturas reales de SpanPane</h2>
+        <div class="gallery">
+          <div class="gallery-item">
+            <img src="./assets/desktop-preview.png" alt="Escritorio con ventanas flotantes y navegador desktop">
+            <span>Escritorio virtual + Dock + Navegador</span>
+          </div>
+          <div class="gallery-item">
+            <img src="./assets/dashboard.png" alt="Panel de estado de monitor y periféricos">
+            <span>Panel de estado y controles rápidos</span>
+          </div>
+          <div class="gallery-item">
+            <img src="./assets/trackpad.png" alt="Trackpad OLED oscuro con barra IME">
+            <span>Trackpad OLED oscuro + IME</span>
+          </div>
+          <div class="gallery-item">
+            <img src="./assets/onboarding.png" alt="Catálogo de capacidades de SpanPane">
+            <span>Catálogo completo de funciones</span>
+          </div>
+          <div class="gallery-item">
+            <img src="./assets/settings.png" alt="Ajustes de pantalla, bloqueador y sincronización">
+            <span>Ajustes de pantalla, red e iCloud</span>
+          </div>
+          <div class="gallery-item">
+            <img src="./assets/paywall.png" alt="Planes transparentes de SpanPane">
+            <span>Precios transparentes sin cuotas semanales</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sidestore" aria-labelledby="sidestore-titulo">
+      <div class="container">
+        <h2 id="sidestore-titulo">Instalación mediante SideStore</h2>
+        <div class="card">
+          <h3>Fuente oficial lista para SideStore / AltStore</h3>
+          <p>Añade esta URL en SideStore → <strong>Sources</strong> → <strong>+</strong> para recibir las versiones firmadas con verificación SHA-256, historial completo, permisos explicados y capturas de pantalla:</p>
+          <div class="source-box">https://aitorsantafe.github.io/SpanPane/apps.json</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="funciones" aria-labelledby="funciones-titulo">
+      <div class="container">
+        <h2 id="funciones-titulo">Construido para resolver las fricciones reales</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Escritorios virtuales y rotación</h3>
+            <p>Crea varios escritorios (<code>Escritorio 1</code>, <code>+</code>), rota entre horizontal y vertical y ajusta márgenes anti-recorte para televisores.</p>
+          </div>
+          <div class="card">
+            <h3>Cajón de Apps + Búsqueda (<kbd>⌥Space</kbd>)</h3>
+            <p>Instala cualquier web en el Dock y abre apps, archivos, cálculos, conversiones o eventos del calendario en un segundo.</p>
+          </div>
+          <div class="card">
+            <h3>Suite PDF, Office y Notas offline</h3>
+            <p>Previsualiza Word, Excel y PowerPoint con QuickLook, anota PDFs con PDFKit y consulta tu calendario y recordatorios locales.</p>
+          </div>
+          <div class="card">
+            <h3>Fallback móvil en un toque</h3>
+            <p>Si un botón o iframe externo bloquea clics remotos, pasa la pestaña viva al iPhone y vuelve al monitor sin recargar.</p>
+          </div>
+          <div class="card">
+            <h3>Importación y Keychain local</h3>
+            <p>Importa marcadores HTML y contraseñas CSV desde Safari, Chrome o Edge y guárdalos cifrados en el Keychain del dispositivo.</p>
+          </div>
+          <div class="card">
+            <h3>Privacidad y permisos claros</h3>
+            <p>Cero servidores propios, cero rastreo, bloqueador de anuncios WebKit integrado y permisos solicitados únicamente bajo demanda.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="precios" aria-labelledby="precios-titulo">
+      <div class="container">
+        <h2 id="precios-titulo">Precios claros, sin cuotas semanales</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Inicial (Prueba 7 días)</h3>
+            <div class="price-val">0 €</div>
+            <p>Comprueba tu cable, monitor y periféricos durante 7 días sin coste antes de pagar.</p>
+          </div>
+          <div class="card">
+            <h3>Uso diario (Anual)</h3>
+            <div class="price-val">14,99 €/año</div>
+            <p>Escritorios ilimitados, Office/PDF, Smart Search, Keychain y sincronización iCloud. Cancela en un toque.</p>
+          </div>
+          <div class="card">
+            <h3>Sin suscripciones (Permanente)</h3>
+            <div class="price-val">24,99 €</div>
+            <p>Pago único para desbloquear todo de por vida sin renovaciones ni sorpresas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="faq-titulo">
+      <div class="container">
+        <h2 id="faq-titulo">Preguntas frecuentes</h2>
+        <div class="card faq-item">
+          <h3>¿Puedo importar marcadores y contraseñas de Safari, Chrome o Edge?</h3>
+          <p>Sí. Desde Ajustes → Importación fácil puedes importar marcadores HTML y contraseñas CSV al Keychain local de tu iPhone o iPad.</p>
+        </div>
+        <div class="card faq-item">
+          <h3>¿Ejecuta apps nativas de iOS de terceros dentro de ventanas flotantes?</h3>
+          <p>No. Por diseño del sandbox de iOS ninguna app puede incrustar apps de terceros en ventanas. SpanPane ejecuta aplicaciones web desktop junto a su suite nativa de archivos, PDF, Office, notas, calendario y multimedia.</p>
+        </div>
+        <div class="card faq-item">
+          <h3>¿Qué dispositivos son compatibles?</h3>
+          <p>iPhone o iPad con iOS 17.6+ y salida de vídeo por USB-C/adaptador HDMI, o de forma inalámbrica mediante AirPlay.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container nav">
+      <span>SpanPane — Procesamiento local en tu dispositivo.</span>
+      <div class="nav-links">
+        <a href="./apps.json">Manifiesto SideStore</a>
+        <a href="./privacy.html">Privacidad</a>
+        <a href="./support.html">Soporte</a>
+        <a href="https://github.com/aitorsantafe/SpanPane">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

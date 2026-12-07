@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad — SpanPane</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <style>
+    body { margin: 0; font-family: var(--font-sans); background: var(--color-bg); color: var(--color-text); line-height: 1.6; }
+    .container { max-width: 760px; margin: 0 auto; padding: var(--space-7) var(--space-4); }
+    a { color: var(--color-accent); }
+    .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-5); margin-top: var(--space-4); }
+    p, li { color: var(--color-text-muted); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p><a href="./index.html">← Volver a SpanPane</a></p>
+    <h1>Política de Privacidad</h1>
+    <p>Última actualización: 2026-12-07.</p>
+    <div class="card">
+      <h2>1. Datos que recopilamos</h2>
+      <p>SpanPane funciona íntegramente en tu dispositivo. No creamos cuentas de usuario ni enviamos tu historial, marcadores, archivos, notas o contraseñas a servidores propios.</p>
+    </div>
+    <div class="card">
+      <h2>2. Almacenamiento local, Keychain e iCloud</h2>
+      <ul>
+        <li>Las preferencias, pestañas y descargas se guardan en una base SQLite local protegida por iOS.</li>
+        <li>Las contraseñas importadas se almacenan en el Keychain del dispositivo.</li>
+        <li>Si activas la sincronización opcional de iCloud, tus marcadores y ajustes viajan a través de tu cuenta privada de Apple (`NSUbiquitousKeyValueStore`).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>3. Compras dentro de la app</h2>
+      <p>Las suscripciones y licencias se procesan directamente por Apple mediante StoreKit 2. SpanPane nunca accede a tu tarjeta ni datos bancarios.</p>
+    </div>
+  </main>
+</body>
+</html>

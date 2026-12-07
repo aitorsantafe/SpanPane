@@ -1,0 +1,46 @@
+/* Generated mirror of replica/design/tokens.json (SpanPane copper-amber brand palette) */
+:root {
+  --color-bg: #0b0f17;
+  --color-surface: #161b26;
+  --color-surface-elevated: #212836;
+  --color-border: #2e3646;
+  --color-border-input: #6e7a8d;
+  --color-text: #f3f5f8;
+  --color-text-muted: #a2adbd;
+  --color-accent: #ff9f5a;
+  --color-on-accent: #0b0f17;
+  --color-danger: #f87171;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-light-bg: #ffffff;
+  --color-light-surface: #f4f5f7;
+  --color-light-border: #d8dce3;
+  --color-light-text: #14171c;
+  --color-light-text-muted: #525b68;
+
+  --font-sans: "SF Pro Text", Inter, system-ui, -apple-system, sans-serif;
+  --font-display: "SF Pro Display", Inter, system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-window: 0 18px 44px rgba(0, 0, 0, 0.48);
+  --shadow-dock: 0 10px 28px rgba(0, 0, 0, 0.42);
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+}

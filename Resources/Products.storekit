@@ -1,0 +1,71 @@
+{
+  "identifier" : "F1B2C3D4-0001-4000-8000-000000000001",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : true,
+      "internalID" : "lifetime_01",
+      "localizations" : [
+        {
+          "description" : "Acceso completo de por vida sin suscripciones.",
+          "displayName" : "Licencia Permanente",
+          "locale" : "es_ES"
+        }
+      ],
+      "productID" : "com.spanpane.lifetime",
+      "referenceName" : "Lifetime License",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "es_ES",
+    "_storefront" : "ESP",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "spanpane_pro_group",
+      "localizations" : [
+        {
+          "description" : "Acceso Pro al modo escritorio externo.",
+          "displayName" : "SpanPane Pro",
+          "locale" : "es_ES"
+        }
+      ],
+      "name" : "SpanPane Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "14.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "yearly_01",
+          "introductoryOffer" : {
+            "internalID" : "trial_7d",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "Prueba gratuita de 7 días y renovación anual.",
+              "displayName" : "Plan Anual",
+              "locale" : "es_ES"
+            }
+          ],
+          "productID" : "com.spanpane.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Yearly Plan",
+          "subscriptionGroupID" : "spanpane_pro_group",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
