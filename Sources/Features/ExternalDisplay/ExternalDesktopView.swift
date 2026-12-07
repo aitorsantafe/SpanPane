@@ -34,28 +34,64 @@ public struct ExternalDesktopView: View {
                     .zIndex(Double(window.zIndex))
                 }
 
-                // Barra superior: escritorios virtuales + barra de estado
-                VStack {
-                    HStack {
-                        VirtualDesktopStrip(coordinator: coordinator)
-                        Spacer()
-                        if coordinator.displayProfile.statusBarVisible {
-                            DesktopStatusBarView(coordinator: coordinator)
-                        }
-                    }
-                    .padding(.top, 6)
-                    .padding(.horizontal, DesignTokens.Space.sm)
-                    Spacer()
-                }
-                .zIndex(9000)
+                // Barra superior: escritorios virtuales + Modo Cine + barra de estado
+                if !coordinator.isCinemaMode {
+                    VStack {
+                        HStack {
+                            VirtualDesktopStrip(coordinator: coordinator)
+                            Spacer()
+                            Button {
+                                coordinator.toggleCinemaMode()
+                            } label: {
+                                Label("Cine", systemImage: "arrow.up.left.and.arrow.down.right")
+                                    .font(DesignTokens.Typography.xs)
+                                    .foregroundStyle(DesignTokens.Colors.text)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(DesignTokens.Colors.surfaceElevated.opacity(0.88))
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
 
-                // Dock inferior flotante
-                VStack {
-                    Spacer()
-                    DesktopDockBarView(coordinator: coordinator)
-                        .padding(.bottom, DesignTokens.Space.sm)
+                            if coordinator.displayProfile.statusBarVisible {
+                                DesktopStatusBarView(coordinator: coordinator)
+                            }
+                        }
+                        .padding(.top, 6)
+                        .padding(.horizontal, DesignTokens.Space.sm)
+                        Spacer()
+                    }
+                    .zIndex(9000)
+
+                    // Dock inferior flotante
+                    VStack {
+                        Spacer()
+                        DesktopDockBarView(coordinator: coordinator)
+                            .padding(.bottom, DesignTokens.Space.sm)
+                    }
+                    .zIndex(9500)
+                } else {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Button {
+                                coordinator.toggleCinemaMode()
+                            } label: {
+                                Label("Salir de Modo Cine", systemImage: "arrow.down.right.and.arrow.up.left")
+                                    .font(DesignTokens.Typography.xs)
+                                    .foregroundStyle(DesignTokens.Colors.textMuted)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(DesignTokens.Colors.bg.opacity(0.55))
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(8)
+                        Spacer()
+                    }
+                    .zIndex(9500)
                 }
-                .zIndex(9500)
 
                 // Smart Search (⌥Space)
                 if coordinator.isSmartSearchVisible {
@@ -111,26 +147,63 @@ public struct ExternalDesktopView: View {
 
     @ViewBuilder
     private var wallpaperLayer: some View {
-        switch coordinator.displayProfile.wallpaper {
-        case .slateHorizon:
-            LinearGradient(
-                colors: [DesignTokens.Colors.bg, DesignTokens.Colors.surfaceElevated],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        case .obsidianMesh:
-            LinearGradient(
-                colors: [DesignTokens.Colors.bg, DesignTokens.Colors.surface],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        case .arcticDusk:
-            LinearGradient(
-                colors: [DesignTokens.Colors.surfaceElevated, DesignTokens.Colors.bg],
-                startPoint: .bottomLeading,
-                endPoint: .topTrailing
-            )
+        ZStack {
+            switch coordinator.displayProfile.wallpaper {
+            case .slateHorizon:
+                LinearGradient(
+                    colors: [DesignTokens.Colors.bg, DesignTokens.Colors.surfaceElevated],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            case .obsidianMesh:
+                LinearGradient(
+                    colors: [DesignTokens.Colors.bg, DesignTokens.Colors.surface, Color(red: 0.14, green: 0.12, blue: 0.20)],
+                    startPoint: .top,
+                    endPoint: .bottomTrailing
+                )
+            case .arcticDusk:
+                LinearGradient(
+                    colors: [DesignTokens.Colors.surfaceElevated, DesignTokens.Colors.bg],
+                    startPoint: .bottomLeading,
+                    endPoint: .topTrailing
+                )
+            case .copperNight:
+                LinearGradient(
+                    colors: [Color(red: 0.05, green: 0.06, blue: 0.09), Color(red: 0.25, green: 0.14, blue: 0.08)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            case .emeraldAurora:
+                LinearGradient(
+                    colors: [Color(red: 0.04, green: 0.08, blue: 0.10), Color(red: 0.06, green: 0.22, blue: 0.18)],
+                    startPoint: .bottomLeading,
+                    endPoint: .topTrailing
+                )
+            case .oledBlack:
+                Color.black
+            case .customPhoto:
+                if let data = coordinator.customWallpaperData, let uiImage = UIImage(data: data) {
+                    GeometryReader { geo in
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .clipped()
+                    }
+                } else {
+                    LinearGradient(
+                        colors: [DesignTokens.Colors.bg, DesignTokens.Colors.surfaceElevated],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            }
+
+            if coordinator.wallpaperDimming > 0 {
+                Color.black.opacity(coordinator.wallpaperDimming)
+            }
         }
+        .ignoresSafeArea()
     }
 
     private func cursorStyle(from option: CursorStyleOption) -> VirtualCursorStyle {

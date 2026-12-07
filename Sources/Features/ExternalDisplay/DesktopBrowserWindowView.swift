@@ -287,7 +287,16 @@ public struct DesktopBrowserWindowView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(DesignTokens.Colors.bg)
             } else {
-                ReparentableWebView(tab: tab, windowFrame: window.frame, coordinator: coordinator)
+                ReparentableWebView(
+                    tab: tab,
+                    windowFrame: window.frame,
+                    topChromeOffset: DesignTokens.Layout.windowTitlebarHeight
+                        + DesignTokens.Layout.windowTabStripHeight
+                        + DesignTokens.Layout.windowToolbarHeight
+                        + (showBookmarksBar ? 28 : 0)
+                        + (showFindBar ? 32 : 0),
+                    coordinator: coordinator
+                )
             }
         } else {
             ContentUnavailableView("Sin pestañas abiertas", systemImage: "globe")
@@ -417,11 +426,13 @@ private struct DownloadsPopoverView: View {
 public struct ReparentableWebView: UIViewRepresentable {
     let tab: BrowserTab
     let windowFrame: CGRect
+    let topChromeOffset: CGFloat
     let coordinator: DesktopCoordinator
 
-    public init(tab: BrowserTab, windowFrame: CGRect, coordinator: DesktopCoordinator) {
+    public init(tab: BrowserTab, windowFrame: CGRect, topChromeOffset: CGFloat = 134, coordinator: DesktopCoordinator) {
         self.tab = tab
         self.windowFrame = windowFrame
+        self.topChromeOffset = topChromeOffset
         self.coordinator = coordinator
     }
 
@@ -439,10 +450,9 @@ public struct ReparentableWebView: UIViewRepresentable {
            click.id != context.coordinator.lastHandledClickID,
            coordinator.activeWindowID == tab.windowID {
             context.coordinator.lastHandledClickID = click.id
-            let chromeTop = DesignTokens.Layout.windowTitlebarHeight + DesignTokens.Layout.windowTabStripHeight + DesignTokens.Layout.windowToolbarHeight + 28
             let local = CGPoint(
                 x: click.point.x - windowFrame.minX,
-                y: click.point.y - (windowFrame.minY + chromeTop)
+                y: click.point.y - (windowFrame.minY + topChromeOffset)
             )
             if local.x >= 0, local.y >= 0 {
                 WebViewPool.shared.injectClick(tabID: tab.id, localPoint: local, button: click.button)

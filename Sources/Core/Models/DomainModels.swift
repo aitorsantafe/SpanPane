@@ -63,10 +63,28 @@ public enum DisplayOrientation: String, Codable, CaseIterable, Sendable {
     case portrait
 }
 
+public enum ExternalDisplayOutputMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case extendDesktop = "extend"
+    case mirrorDevice = "mirror"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .extendDesktop: "Extender monitor"
+        case .mirrorDevice: "Duplicar imagen"
+        }
+    }
+}
+
 public enum DesktopWallpaper: String, Codable, CaseIterable, Identifiable, Sendable {
     case slateHorizon = "slate_horizon"
     case obsidianMesh = "obsidian_mesh"
     case arcticDusk = "arctic_dusk"
+    case copperNight = "copper_night"
+    case emeraldAurora = "emerald_aurora"
+    case oledBlack = "oled_black"
+    case customPhoto = "custom_photo"
 
     public var id: String { rawValue }
 
@@ -75,6 +93,10 @@ public enum DesktopWallpaper: String, Codable, CaseIterable, Identifiable, Senda
         case .slateHorizon: "Horizonte Pizarra"
         case .obsidianMesh: "Malla Obsidiana"
         case .arcticDusk: "Crepúsculo Ártico"
+        case .copperNight: "Cobre Nocturno"
+        case .emeraldAurora: "Aurora Esmeralda"
+        case .oledBlack: "Negro Puro OLED"
+        case .customPhoto: "Foto personalizada"
         }
     }
 }

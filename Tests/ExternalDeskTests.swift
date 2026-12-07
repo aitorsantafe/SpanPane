@@ -260,4 +260,35 @@ struct ExternalDeskTests {
         #expect(coordinator.availablePlans.first(where: { $0.id == "com.spanpane.yearly" })?.priceCents == 749)
         #expect(coordinator.availablePlans.first(where: { $0.id == "com.spanpane.lifetime" })?.priceCents == 1249)
     }
+
+    @Test("App installer LAN/scheme normalization, cinema mode, output mode and custom wallpaper")
+    @MainActor
+    func suiteUpgradesAndCinemaMode() async {
+        let coordinator = makeCoordinator()
+        await coordinator.bootstrap()
+
+        #expect(coordinator.normalizeInputToURL("192.168.1.50:8096")?.absoluteString == "http://192.168.1.50:8096")
+        #expect(coordinator.normalizeAppURLOrScheme("jellyfin://")?.absoluteString == "jellyfin://")
+
+        let appURL = URL(string: "http://jellyfin.local:8096")!
+        coordinator.addSiteToDock(title: "Jellyfin", url: appURL, symbolName: "play.tv.fill", pinToDock: true)
+        #expect(coordinator.bookmarks.contains(where: { $0.title == "Jellyfin" && $0.pinnedToDock }))
+        if let installed = coordinator.bookmarks.first(where: { $0.url == appURL }) {
+            coordinator.removeBookmark(id: installed.id)
+        }
+        #expect(!coordinator.bookmarks.contains(where: { $0.url == appURL }))
+
+        coordinator.toggleCinemaMode()
+        #expect(coordinator.isCinemaMode)
+        coordinator.toggleCinemaMode()
+        #expect(!coordinator.isCinemaMode)
+
+        coordinator.displayOutputMode = .mirrorDevice
+        #expect(coordinator.displayOutputMode == .mirrorDevice)
+        coordinator.displayOutputMode = .extendDesktop
+
+        coordinator.setCustomWallpaper(imageData: Data([0xFF, 0xD8, 0xFF]))
+        #expect(coordinator.displayProfile.wallpaper == .customPhoto)
+        #expect(coordinator.customWallpaperData == Data([0xFF, 0xD8, 0xFF]))
+    }
 }

@@ -1,9 +1,9 @@
 import AVKit
 import PDFKit
-import PhotosUI
 import QuickLook
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - S10 Smart Search Overlay (⌥Space)
 
@@ -193,14 +193,118 @@ public struct SmartSearchOverlayView: View {
     }
 }
 
-// MARK: - App Drawer ("Cajón de Apps")
+// MARK: - App Drawer ("Cajón de Apps & Instalador")
+
+private enum AppDrawerTab: String, CaseIterable, Identifiable {
+    case installed = "Mis Apps"
+    case catalog = "Instalar Suites"
+    case nativeSchemes = "Apps iPhone"
+
+    var id: String { rawValue }
+}
+
+private struct WebSuitePreset: Identifiable {
+    let id = UUID()
+    let title: String
+    let category: String
+    let defaultURL: String
+    let symbol: String
+    let subtitle: String
+}
 
 public struct AppDrawerView: View {
     @Bindable var coordinator: DesktopCoordinator
+    @Environment(\.openURL) private var systemOpenURL
+
+    @State private var activeTab: AppDrawerTab = .installed
     @State private var filterText = ""
-    @State private var newWebAppTitle = ""
-    @State private var newWebAppURL = ""
-    @State private var showInstallForm = false
+    @State private var newAppTitle = ""
+    @State private var newAppURL = ""
+    @State private var newAppSymbol = "app.badge.fill"
+    @State private var pinNewToDock = true
+    @State private var selectedPreset: WebSuitePreset?
+    @State private var presetURLInput = ""
+    @State private var installBanner: String?
+
+    private let symbolOptions = [
+        "app.badge.fill", "play.tv.fill", "film.stack.fill", "doc.text.fill",
+        "tablecells.fill", "paintbrush.pointed.fill", "gamecontroller.fill", "globe"
+    ]
+
+    private let curatedCatalog: [WebSuitePreset] = [
+        WebSuitePreset(
+            title: "Jellyfin",
+            category: "Multimedia",
+            defaultURL: "http://jellyfin.local:8096",
+            symbol: "play.tv.fill",
+            subtitle: "Cine, series y música desde tu servidor"
+        ),
+        WebSuitePreset(
+            title: "Plex",
+            category: "Multimedia",
+            defaultURL: "https://app.plex.tv",
+            symbol: "play.rectangle.on.rectangle.fill",
+            subtitle: "Suite multimedia Plex Web a pantalla completa"
+        ),
+        WebSuitePreset(
+            title: "Emby",
+            category: "Multimedia",
+            defaultURL: "http://emby.local:8096",
+            symbol: "film.stack.fill",
+            subtitle: "Cliente web Emby para tu biblioteca"
+        ),
+        WebSuitePreset(
+            title: "GenOffice Web",
+            category: "Ofimática",
+            defaultURL: "https://office.com",
+            symbol: "tablecells.fill",
+            subtitle: "Documentos, hojas y presentaciones (URL propia)"
+        ),
+        WebSuitePreset(
+            title: "Artcraft Suite",
+            category: "Ofimática y Diseño",
+            defaultURL: "https://www.photopea.com",
+            symbol: "paintbrush.pointed.fill",
+            subtitle: "Suite creativa y edición web (configurable)"
+        ),
+        WebSuitePreset(
+            title: "Google Docs",
+            category: "Ofimática",
+            defaultURL: "https://docs.google.com",
+            symbol: "doc.text.fill",
+            subtitle: "Documentos, hojas de cálculo y Drive"
+        ),
+        WebSuitePreset(
+            title: "YouTube",
+            category: "Multimedia",
+            defaultURL: "https://www.youtube.com",
+            symbol: "play.rectangle.fill",
+            subtitle: "Con bloqueador de anuncios WebKit"
+        ),
+        WebSuitePreset(
+            title: "Twitch",
+            category: "Multimedia",
+            defaultURL: "https://www.twitch.tv",
+            symbol: "sparkles.tv.fill",
+            subtitle: "Directos en modo escritorio"
+        ),
+        WebSuitePreset(
+            title: "Xbox Cloud",
+            category: "Juego en la nube",
+            defaultURL: "https://www.xbox.com/play",
+            symbol: "gamecontroller.fill",
+            subtitle: "Compatible con mando Bluetooth"
+        )
+    ]
+
+    private let nativeLaunchPresets: [(title: String, scheme: String, symbol: String, note: String)] = [
+        ("Jellyfin (App iOS)", "jellyfin://", "play.tv.fill", "Abre la app nativa de Jellyfin en pantalla completa"),
+        ("Plex (App iOS)", "plex://", "play.rectangle.on.rectangle.fill", "Abre Plex nativo instalado en el iPhone"),
+        ("Infuse", "infuse://", "film.fill", "Reproductor nativo Infuse"),
+        ("YouTube (App iOS)", "youtube://", "play.rectangle.fill", "Abre la app oficial de YouTube"),
+        ("Netflix", "nflx://", "tv.fill", "Abre Netflix en pantalla completa"),
+        ("GenOffice / Archivos", "shareddocuments://", "folder.fill", "Selector nativo de documentos en iPhone")
+    ]
 
     public init(coordinator: DesktopCoordinator) {
         self.coordinator = coordinator
@@ -208,74 +312,265 @@ public struct AppDrawerView: View {
 
     public var body: some View {
         VStack(spacing: DesignTokens.Space.sm) {
-            HStack {
-                TextField("Filtrar aplicaciones...", text: $filterText)
+            HStack(spacing: DesignTokens.Space.sm) {
+                Picker("Sección", selection: $activeTab) {
+                    ForEach(AppDrawerTab.allCases) { tab in
+                        Text(tab.rawValue).tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 360)
+
+                TextField("Filtrar...", text: $filterText)
                     .font(DesignTokens.Typography.sm)
-                    .padding(8)
+                    .padding(7)
                     .background(DesignTokens.Colors.bg)
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.sm))
-
-                PrimaryCTA("Instalar web", systemImage: "plus", size: .sm, fullWidth: false) {
-                    showInstallForm.toggle()
-                }
             }
 
-            if showInstallForm {
-                HStack(spacing: DesignTokens.Space.xs) {
-                    TextField("Nombre", text: $newWebAppTitle)
-                        .padding(6)
-                        .background(DesignTokens.Colors.bg)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                    TextField("https://...", text: $newWebAppURL)
-                        .textInputAutocapitalization(.never)
-                        .padding(6)
-                        .background(DesignTokens.Colors.bg)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                    PrimaryCTA("Añadir", size: .sm, fullWidth: false) {
-                        if let url = coordinator.normalizeInputToURL(newWebAppURL) {
-                            coordinator.addSiteToDock(title: newWebAppTitle.isEmpty ? "Web App" : newWebAppTitle, url: url)
-                            newWebAppTitle = ""
-                            newWebAppURL = ""
-                            showInstallForm = false
-                        }
-                    }
-                }
+            if let installBanner {
+                Text(installBanner)
+                    .font(DesignTokens.Typography.xs)
+                    .foregroundStyle(DesignTokens.Colors.onAccent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: .infinity)
+                    .background(DesignTokens.Colors.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
             }
 
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 14)], spacing: 14) {
-                    ForEach(filteredBuiltInApps, id: \.title) { item in
-                        appTile(title: item.title, symbol: item.symbol) {
-                            if item.kind == .browser {
-                                coordinator.openBrowserWindow()
-                            } else {
-                                coordinator.openBuiltInApp(item.kind, title: item.title)
-                            }
-                        }
-                    }
-
-                    ForEach(filteredWebApps) { webApp in
-                        appTile(title: webApp.title, symbol: webApp.symbolName) {
-                            coordinator.openBrowserWindow(initialURL: webApp.url, title: webApp.title)
-                        }
-                    }
-                }
-                .padding(.vertical, DesignTokens.Space.xs)
+            switch activeTab {
+            case .installed:
+                installedAppsGrid
+            case .catalog:
+                installerCatalogView
+            case .nativeSchemes:
+                nativeIPhoneAppsView
             }
         }
         .padding(DesignTokens.Space.md)
         .background(DesignTokens.Colors.bg)
     }
 
-    private func appTile(title: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private var installedAppsGrid: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 14)], spacing: 14) {
+                ForEach(filteredBuiltInApps, id: \.title) { item in
+                    appTile(title: item.title, symbol: item.symbol, badge: nil) {
+                        if item.kind == .browser {
+                            coordinator.openBrowserWindow()
+                        } else {
+                            coordinator.openBuiltInApp(item.kind, title: item.title)
+                        }
+                    }
+                }
+
+                ForEach(filteredWebApps) { webApp in
+                    appTile(
+                        title: webApp.title,
+                        symbol: webApp.symbolName,
+                        badge: webApp.pinnedToDock ? "Dock" : nil
+                    ) {
+                        launchURLOrScheme(webApp.url, title: webApp.title)
+                    }
+                    .contextMenu {
+                        Button(webApp.pinnedToDock ? "Quitar del Dock" : "Fijar en el Dock") {
+                            coordinator.togglePinToDock(bookmarkID: webApp.id)
+                        }
+                        Button("Desinstalar app", role: .destructive) {
+                            coordinator.removeBookmark(id: webApp.id)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, DesignTokens.Space.xs)
+        }
+    }
+
+    private var installerCatalogView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DesignTokens.Space.md) {
+                VStack(alignment: .leading, spacing: DesignTokens.Space.xs) {
+                    Text("Instalar cualquier Web App o servidor propio")
+                        .font(DesignTokens.Typography.smMedium)
+                        .foregroundStyle(DesignTokens.Colors.text)
+
+                    HStack(spacing: DesignTokens.Space.xs) {
+                        TextField("Nombre (ej. Mi Jellyfin, GenOffice)", text: $newAppTitle)
+                            .padding(7)
+                            .background(DesignTokens.Colors.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        TextField("URL o IP (ej. 192.168.1.50:8096)", text: $newAppURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(7)
+                            .background(DesignTokens.Colors.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        Picker("Icono", selection: $newAppSymbol) {
+                            ForEach(symbolOptions, id: \.self) { sym in
+                                Image(systemName: sym).tag(sym)
+                            }
+                        }
+                        .frame(width: 64)
+                    }
+
+                    HStack {
+                        Toggle("Fijar en el Dock", isOn: $pinNewToDock)
+                            .font(DesignTokens.Typography.xs)
+                        Spacer()
+                        PrimaryCTA("Instalar app", systemImage: "plus.app.fill", size: .sm, fullWidth: false) {
+                            if let url = coordinator.normalizeAppURLOrScheme(newAppURL) {
+                                let finalTitle = newAppTitle.isEmpty ? (url.host ?? "Web App") : newAppTitle
+                                coordinator.addSiteToDock(title: finalTitle, url: url, symbolName: newAppSymbol, pinToDock: pinNewToDock)
+                                showFeedback("Instalada '\(finalTitle)' en Mis Apps")
+                                newAppTitle = ""
+                                newAppURL = ""
+                            }
+                        }
+                    }
+                }
+                .padding(DesignTokens.Space.sm)
+                .background(DesignTokens.Colors.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+
+                if let selectedPreset {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Configurar dirección de \(selectedPreset.title)")
+                            .font(DesignTokens.Typography.smMedium)
+                        HStack {
+                            TextField("URL del servidor o web", text: $presetURLInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .padding(7)
+                                .background(DesignTokens.Colors.bg)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                            PrimaryCTA("Confirmar", size: .sm, fullWidth: false) {
+                                if let url = coordinator.normalizeAppURLOrScheme(presetURLInput) {
+                                    coordinator.addSiteToDock(title: selectedPreset.title, url: url, symbolName: selectedPreset.symbol, pinToDock: true)
+                                    showFeedback("\(selectedPreset.title) instalada y fijada en el Dock")
+                                    self.selectedPreset = nil
+                                }
+                            }
+                            Button("Cancelar") { self.selectedPreset = nil }
+                                .font(DesignTokens.Typography.xs)
+                        }
+                    }
+                    .padding(DesignTokens.Space.sm)
+                    .background(DesignTokens.Colors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+                }
+
+                Text("Suites Multimedia y Ofimática listas en 1 toque")
+                    .font(DesignTokens.Typography.smMedium)
+                    .foregroundStyle(DesignTokens.Colors.textMuted)
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
+                    ForEach(filteredPresets) { preset in
+                        HStack(spacing: DesignTokens.Space.sm) {
+                            Image(systemName: preset.symbol)
+                                .font(.system(size: 22))
+                                .foregroundStyle(DesignTokens.Colors.accent)
+                                .frame(width: 40, height: 40)
+                                .background(DesignTokens.Colors.bg)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(preset.title)
+                                    .font(DesignTokens.Typography.smMedium)
+                                    .foregroundStyle(DesignTokens.Colors.text)
+                                Text(preset.subtitle)
+                                    .font(DesignTokens.Typography.xs)
+                                    .foregroundStyle(DesignTokens.Colors.textMuted)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Button("Instalar") {
+                                selectedPreset = preset
+                                presetURLInput = preset.defaultURL
+                            }
+                            .font(DesignTokens.Typography.xs)
+                            .foregroundStyle(DesignTokens.Colors.onAccent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(DesignTokens.Colors.accent)
+                            .clipShape(Capsule())
+                        }
+                        .padding(10)
+                        .background(DesignTokens.Colors.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+                    }
+                }
+            }
+        }
+    }
+
+    private var nativeIPhoneAppsView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DesignTokens.Space.sm) {
+                Text("Lanzador de apps instaladas en tu iPhone (Pantalla completa)")
+                    .font(DesignTokens.Typography.smMedium)
+                    .foregroundStyle(DesignTokens.Colors.text)
+
+                Text("Por seguridad del sandbox de iOS ninguna app puede incrustar otra app nativa dentro de una ventana flotante. Desde aquí puedes abrir directamente tus apps instaladas en el iPhone a pantalla completa o usar su versión web (Jellyfin, Plex, Office) dentro del escritorio de SpanPane.")
+                    .font(DesignTokens.Typography.xs)
+                    .foregroundStyle(DesignTokens.Colors.textMuted)
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
+                    ForEach(nativeLaunchPresets, id: \.title) { item in
+                        Button {
+                            if let url = URL(string: item.scheme) {
+                                systemOpenURL(url)
+                            }
+                        } label: {
+                            HStack(spacing: DesignTokens.Space.sm) {
+                                Image(systemName: item.symbol)
+                                    .font(.system(size: 20))
+                                    .foregroundStyle(DesignTokens.Colors.accent)
+                                    .frame(width: 36, height: 36)
+                                    .background(DesignTokens.Colors.bg)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(DesignTokens.Typography.smMedium)
+                                        .foregroundStyle(DesignTokens.Colors.text)
+                                    Text(item.note)
+                                        .font(DesignTokens.Typography.xs)
+                                        .foregroundStyle(DesignTokens.Colors.textMuted)
+                                        .lineLimit(2)
+                                }
+                                Spacer()
+                            }
+                            .padding(10)
+                            .background(DesignTokens.Colors.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private func appTile(title: String, symbol: String, badge: String?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(DesignTokens.Colors.accent)
-                    .frame(width: 56, height: 56)
-                    .background(DesignTokens.Colors.surfaceElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(DesignTokens.Colors.accent)
+                        .frame(width: 56, height: 56)
+                        .background(DesignTokens.Colors.surfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    if let badge {
+                        Text(badge)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(DesignTokens.Colors.onAccent)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(DesignTokens.Colors.accent)
+                            .clipShape(Capsule())
+                            .offset(x: 6, y: -4)
+                    }
+                }
                 Text(title)
                     .font(DesignTokens.Typography.xs)
                     .foregroundStyle(DesignTokens.Colors.text)
@@ -287,16 +582,34 @@ public struct AppDrawerView: View {
         .buttonStyle(.plain)
     }
 
+    private func launchURLOrScheme(_ url: URL, title: String) {
+        if let scheme = url.scheme?.lowercased(), scheme != "http" && scheme != "https" {
+            systemOpenURL(url)
+        } else {
+            coordinator.openBrowserWindow(initialURL: url, title: title)
+        }
+    }
+
+    private func showFeedback(_ text: String) {
+        installBanner = text
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            if installBanner == text {
+                installBanner = nil
+            }
+        }
+    }
+
     private var filteredBuiltInApps: [(title: String, symbol: String, kind: WindowKind)] {
         let items: [(String, String, WindowKind)] = [
             ("Navegador", "safari.fill", .browser),
             ("Archivos", "folder.fill", .files),
             ("Visor PDF", "doc.richtext.fill", .pdfViewer),
-            ("Visor Office", "tablecells.fill", .officeViewer),
+            ("Suite Office", "tablecells.fill", .officeViewer),
             ("Notas", "note.text", .notes),
             ("Calculadora", "plus.slash.minus", .calculator),
             ("Calendario", "calendar", .calendar),
-            ("Fototeca", "photo.on.rectangle.angled", .photos),
+            ("Fototeca y Editor", "photo.on.rectangle.angled", .photos),
             ("Multimedia", "play.circle.fill", .mediaPlayer)
         ]
         guard !filterText.isEmpty else { return items }
@@ -306,6 +619,13 @@ public struct AppDrawerView: View {
     private var filteredWebApps: [Bookmark] {
         guard !filterText.isEmpty else { return coordinator.bookmarks }
         return coordinator.bookmarks.filter { $0.title.localizedCaseInsensitiveContains(filterText) }
+    }
+
+    private var filteredPresets: [WebSuitePreset] {
+        guard !filterText.isEmpty else { return curatedCatalog }
+        return curatedCatalog.filter {
+            $0.title.localizedCaseInsensitiveContains(filterText) || $0.category.localizedCaseInsensitiveContains(filterText)
+        }
     }
 }
 
@@ -582,23 +902,163 @@ private struct PDFKitRepresentable: UIViewRepresentable {
 }
 
 public struct OfficeViewerWindowView: View {
-    let fileURL: URL?
+    @State private var activeURL: URL?
+    @State private var showFileImporter = false
+    @State private var editableText = ""
+    @State private var isEditingPlainDocument = false
+    @State private var statusMessage: String?
 
     public init(fileURL: URL?) {
-        self.fileURL = fileURL
+        _activeURL = State(initialValue: fileURL)
+    }
+
+    private var isEditableTextFormat: Bool {
+        guard let ext = activeURL?.pathExtension.lowercased() else { return false }
+        return ["txt", "md", "csv", "json", "rtf"].contains(ext)
     }
 
     public var body: some View {
-        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
-            QuickLookRepresentable(url: fileURL)
-        } else {
-            ContentUnavailableView(
-                "Visor de Office sin conexión",
-                systemImage: "tablecells",
-                description: Text("Abre archivos Word (.docx), Excel (.xlsx) o PowerPoint (.pptx) desde Archivos.")
-            )
-            .background(DesignTokens.Colors.bg)
+        VStack(spacing: 0) {
+            HStack(spacing: DesignTokens.Space.xs) {
+                Text(activeURL?.lastPathComponent ?? "Suite Office (GenOffice / Artcraft / QuickLook)")
+                    .font(DesignTokens.Typography.smMedium)
+                    .foregroundStyle(DesignTokens.Colors.text)
+                    .lineLimit(1)
+                Spacer()
+                Button {
+                    createBlankDocument(ext: "txt")
+                } label: {
+                    Label("Nuevo doc", systemImage: "doc.badge.plus")
+                        .font(DesignTokens.Typography.xs)
+                }
+                Button {
+                    createBlankDocument(ext: "csv")
+                } label: {
+                    Label("Nueva tabla", systemImage: "tablecells.badge.ellipsis")
+                        .font(DesignTokens.Typography.xs)
+                }
+                Button {
+                    showFileImporter = true
+                } label: {
+                    Label("Abrir desde Archivos", systemImage: "folder.badge.plus")
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.accent)
+                }
+            }
+            .foregroundStyle(DesignTokens.Colors.text)
+            .padding(DesignTokens.Space.sm)
+            .background(DesignTokens.Colors.surfaceElevated)
+
+            if let statusMessage {
+                Text(statusMessage)
+                    .font(DesignTokens.Typography.xs)
+                    .foregroundStyle(DesignTokens.Colors.onAccent)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(DesignTokens.Colors.accent)
+            }
+
+            if let url = activeURL, FileManager.default.fileExists(atPath: url.path) {
+                if isEditableTextFormat && isEditingPlainDocument {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text("Editor rápido (\(url.pathExtension.uppercased()))")
+                                .font(DesignTokens.Typography.xs)
+                                .foregroundStyle(DesignTokens.Colors.textMuted)
+                            Spacer()
+                            Button("Vista previa QuickLook") {
+                                isEditingPlainDocument = false
+                            }
+                            .font(DesignTokens.Typography.xs)
+                            PrimaryCTA("Guardar cambios", size: .sm, fullWidth: false) {
+                                saveEditableText()
+                            }
+                        }
+                        .padding(DesignTokens.Space.sm)
+                        .background(DesignTokens.Colors.surface)
+
+                        TextEditor(text: $editableText)
+                            .scrollContentBackground(.hidden)
+                            .font(DesignTokens.Typography.monoSm)
+                            .foregroundStyle(DesignTokens.Colors.text)
+                            .padding(DesignTokens.Space.sm)
+                            .background(DesignTokens.Colors.bg)
+                    }
+                } else {
+                    ZStack(alignment: .bottomTrailing) {
+                        QuickLookRepresentable(url: url)
+                        if isEditableTextFormat {
+                            PrimaryCTA("Editar documento", systemImage: "pencil", size: .sm, fullWidth: false) {
+                                loadEditableText(from: url)
+                                isEditingPlainDocument = true
+                            }
+                            .padding(DesignTokens.Space.md)
+                        }
+                    }
+                }
+            } else {
+                ContentUnavailableView(
+                    "Suite Office y Documentos",
+                    systemImage: "tablecells",
+                    description: Text("Abre documentos de Word, Excel, PowerPoint, OpenDocument, GenOffice o Artcraft desde Archivos de iOS, o crea un documento/hoja CSV nuevo aquí.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DesignTokens.Colors.bg)
+            }
         }
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            if case .success(let urls) = result, let picked = urls.first {
+                importOfficeFile(picked)
+            }
+        }
+    }
+
+    private func importOfficeFile(_ picked: URL) {
+        let accessed = picked.startAccessingSecurityScopedResource()
+        defer {
+            if accessed { picked.stopAccessingSecurityScopedResource() }
+        }
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Office", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appendingPathComponent(picked.lastPathComponent)
+        try? FileManager.default.removeItem(at: target)
+        do {
+            try FileManager.default.copyItem(at: picked, to: target)
+            activeURL = target
+            if isEditableTextFormat {
+                loadEditableText(from: target)
+            }
+            statusMessage = "Abierto: \(picked.lastPathComponent)"
+        } catch {
+            statusMessage = "No se pudo importar: \(error.localizedDescription)"
+        }
+    }
+
+    private func createBlankDocument(ext: String) {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Office", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = "Documento_\(Int(Date().timeIntervalSince1970)).\(ext)"
+        let target = dir.appendingPathComponent(name)
+        let initial = ext == "csv"
+            ? "Columna A,Columna B,Total\nElemento 1,10,10\nElemento 2,20,30\n"
+            : "# Nuevo documento SpanPane\n\nEscribe aquí tus notas o borrador.\n"
+        try? initial.data(using: .utf8)?.write(to: target, options: .atomic)
+        activeURL = target
+        editableText = initial
+        isEditingPlainDocument = true
+        statusMessage = "Creado \(name) en Archivos > Office"
+    }
+
+    private func loadEditableText(from url: URL) {
+        editableText = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    }
+
+    private func saveEditableText() {
+        guard let url = activeURL else { return }
+        try? editableText.data(using: .utf8)?.write(to: url, options: .atomic)
+        statusMessage = "Guardado en \(url.lastPathComponent)"
     }
 }
 
@@ -889,70 +1349,7 @@ public struct CalendarRemindersWindowView: View {
     }
 }
 
-public struct PhotoLibraryWindowView: View {
-    @State private var selectedItems: [PhotosPickerItem] = []
-    @State private var loadedImages: [UIImage] = []
-    @State private var activeImage: UIImage?
-
-    public init() {}
-
-    public var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Fototeca")
-                    .font(DesignTokens.Typography.baseSemibold)
-                    .foregroundStyle(DesignTokens.Colors.text)
-                Spacer()
-                PhotosPicker("Elegir fotos del iPhone", selection: $selectedItems, maxSelectionCount: 12, matching: .images)
-                    .font(DesignTokens.Typography.xs)
-            }
-            .padding(DesignTokens.Space.sm)
-            .background(DesignTokens.Colors.surfaceElevated)
-
-            if let activeImage {
-                ZStack(alignment: .topTrailing) {
-                    Image(uiImage: activeImage)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    Button("Volver") { self.activeImage = nil }
-                        .padding(12)
-                }
-                .background(Color.black)
-            } else if loadedImages.isEmpty {
-                ContentUnavailableView("Selecciona fotos para verlas a pantalla completa", systemImage: "photo.on.rectangle.angled")
-            } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 10)], spacing: 10) {
-                        ForEach(Array(loadedImages.enumerated()), id: \.offset) { _, image in
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(height: 110)
-                                .clipped()
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .onTapGesture { activeImage = image }
-                        }
-                    }
-                    .padding(DesignTokens.Space.md)
-                }
-            }
-        }
-        .background(DesignTokens.Colors.bg)
-        .onChange(of: selectedItems) {
-            Task {
-                var imgs: [UIImage] = []
-                for item in selectedItems {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
-                        imgs.append(img)
-                    }
-                }
-                loadedImages = imgs
-            }
-        }
-    }
-}
+// Fototeca y Suite de Edición ahora implementadas en PhotoEditorWindowView.swift
 
 public struct MediaPlayerWindowView: View {
     let fileURL: URL?

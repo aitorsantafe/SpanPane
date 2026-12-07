@@ -2,6 +2,18 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-07
+
+### Añadido
+- **Modo de salida Extender vs Duplicar**: selector directo en el Panel de control y Ajustes para elegir entre escritorio extendido sin barras negras o duplicación limpia en el monitor.
+- **Fondos de pantalla personalizados**: 6 temas integrados (incluyendo Cobre Nocturno, Aurora Esmeralda y Negro OLED) más selección de cualquier foto propia desde la Fototeca con control de oscurecimiento.
+- **Cajón de Apps e Instalador de Suites**: catálogo rápido en 1 toque para **Jellyfin**, **Plex**, **Emby**, **GenOffice Web**, **Artcraft Suite**, **Google Docs**, **YouTube** y **Twitch**, instalador por URL o IP local (`192.168.x.x:8096`), lanzador de apps nativas del iPhone por esquema URL, gestión de Dock y **Modo Cine** a pantalla completa sin bordes.
+- **Suite Ofimática mejorada**: selector nativo de documentos desde iPhone Archivos / iCloud / GenOffice / Artcraft (`fileImporter`) + vista QuickLook + editor rápido integrado de texto, Markdown y hojas CSV.
+- **Visor y Editor de Fototeca (`CoreImage`)**: galería, presentación automática, zoom, 6 filtros preset, ajustes de brillo/contraste/saturación/exposición/calidez/viñeta, rotación, volteo, recorte (`16:9`, `4:3`, `1:1`) y guardado en Archivos o Carrete del iPhone.
+
+### Corregido
+- **Trackpad + Teclado (clic con un dedo)**: reescrita la superficie táctil (`TrackpadSurfaceUIView`) con seguimiento directo de toques y zona muerta de 4 pt para eliminar la cancelación de gestos entre paneo y toque al tener el teclado virtual abierto, añadiendo feedback háptico, indicador visual de clic y botón dedicado de clic izquierdo en la barra IME.
+
 ## [1.0.2] - 2026-12-07
 
 ### Corregido

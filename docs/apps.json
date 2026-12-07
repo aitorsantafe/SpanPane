@@ -68,24 +68,25 @@
           "NSMicrophoneUsageDescription": "Necesario para usar el micrófono durante llamadas y reuniones web en pantalla externa.",
           "NSCalendarsFullAccessUsageDescription": "Permite mostrar tus próximos eventos del calendario en el escritorio y en Búsqueda Inteligente.",
           "NSRemindersFullAccessUsageDescription": "Permite consultar y gestionar tus recordatorios desde la app de escritorio.",
-          "NSPhotoLibraryUsageDescription": "Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
+          "NSPhotoLibraryUsageDescription": "Permite visualizar y editar tus fotos y vídeos a pantalla completa en el monitor o televisor externo.",
+          "NSPhotoLibraryAddUsageDescription": "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         }
       },
-      "version": "1.0.2",
-      "versionDate": "2026-12-07T09:12:49+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.2/SpanPane-1.0.2.ipa",
-      "versionDescription": "• Compatibilidad iOS 27+ con UISceneAccessory: registrado UISceneAccessory.externalNonInteractive(sceneConfiguration:) en el controlador raíz mediante registerSceneAccessory(_:) (API introducida en iOS 27.0) para habilitar la entrega del monitor HDMI/USB-C al ExternalDisplaySceneDelegate en iPhone/iPad con iOS 27.3+.\n\nCompilación #3 (v1.0.2).",
-      "size": 1674636,
+      "version": "1.1.0",
+      "versionDate": "2026-12-07T12:55:35+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.0/SpanPane-1.1.0.ipa",
+      "versionDescription": "• Modo de salida Extender vs Duplicar: selector directo en el Panel de control y Ajustes para elegir entre escritorio extendido sin barras negras o duplicación limpia en el monitor.\n• Fondos de pantalla personalizados: 6 temas integrados (incluyendo Cobre Nocturno, Aurora Esmeralda y Negro OLED) más selección de cualquier foto propia desde la Fototeca con control de oscurecimiento.\n• Cajón de Apps e Instalador de Suites: catálogo rápido en 1 toque para Jellyfin, Plex, Emby, GenOffice Web, Artcraft Suite, Google Docs, YouTube y Twitch, instalador por URL o IP local (192.168.x.x:8096), lanzador de apps nativas del iPhone por esquema URL, gestión de Dock y Modo Cine a pantalla completa sin bordes.\n• Suite Ofimática mejorada: selector nativo de documentos desde iPhone Archivos / iCloud / GenOffice / Artcraft (fileImporter) + vista QuickLook + editor rápido integrado de texto, Markdown y hojas CSV.\n• Visor y Editor de Fototeca (CoreImage): galería, presentación automática, zoom, 6 filtros preset, ajustes de brillo/contraste/saturación/exposición/calidez/viñeta, rotación, volteo, recorte (16:9, 4:3, 1:1) y guardado en Archivos o Carrete del iPhone.\n• Trackpad + Teclado (clic con un dedo): reescrita la superficie táctil (TrackpadSurfaceUIView) con seguimiento directo de toques y zona muerta de 4 pt para eliminar la cancelación de gestos entre paneo y toque al tener el teclado virtual abierto, añadiendo feedback háptico, indicador visual de clic y botón dedicado de clic izquierdo en la barra IME.\n\nCompilación #4 (v1.1.0).",
+      "size": 1872853,
       "versions": [
         {
-          "version": "1.0.2",
-          "buildVersion": "3",
-          "size": 1674636,
+          "version": "1.1.0",
+          "buildVersion": "4",
+          "size": 1872853,
           "minOSVersion": "17.6",
-          "sha256": "bdd55001e7ce0d9d2b2b82d8f8d60ea0abb353b10070dcb8f640888673b374d3",
-          "date": "2026-12-07T09:12:49+00:00",
-          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.0.2/SpanPane-1.0.2.ipa",
-          "localizedDescription": "• Compatibilidad iOS 27+ con UISceneAccessory: registrado UISceneAccessory.externalNonInteractive(sceneConfiguration:) en el controlador raíz mediante registerSceneAccessory(_:) (API introducida en iOS 27.0) para habilitar la entrega del monitor HDMI/USB-C al ExternalDisplaySceneDelegate en iPhone/iPad con iOS 27.3+.\n\nCompilación #3 (v1.0.2)."
+          "sha256": "4d2495d65fd43ac0f3a4edd683c0e6e3209f313a92b2e3e50c95de951ae6f4c0",
+          "date": "2026-12-07T12:55:35+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.0/SpanPane-1.1.0.ipa",
+          "localizedDescription": "• Modo de salida Extender vs Duplicar: selector directo en el Panel de control y Ajustes para elegir entre escritorio extendido sin barras negras o duplicación limpia en el monitor.\n• Fondos de pantalla personalizados: 6 temas integrados (incluyendo Cobre Nocturno, Aurora Esmeralda y Negro OLED) más selección de cualquier foto propia desde la Fototeca con control de oscurecimiento.\n• Cajón de Apps e Instalador de Suites: catálogo rápido en 1 toque para Jellyfin, Plex, Emby, GenOffice Web, Artcraft Suite, Google Docs, YouTube y Twitch, instalador por URL o IP local (192.168.x.x:8096), lanzador de apps nativas del iPhone por esquema URL, gestión de Dock y Modo Cine a pantalla completa sin bordes.\n• Suite Ofimática mejorada: selector nativo de documentos desde iPhone Archivos / iCloud / GenOffice / Artcraft (fileImporter) + vista QuickLook + editor rápido integrado de texto, Markdown y hojas CSV.\n• Visor y Editor de Fototeca (CoreImage): galería, presentación automática, zoom, 6 filtros preset, ajustes de brillo/contraste/saturación/exposición/calidez/viñeta, rotación, volteo, recorte (16:9, 4:3, 1:1) y guardado en Archivos o Carrete del iPhone.\n• Trackpad + Teclado (clic con un dedo): reescrita la superficie táctil (TrackpadSurfaceUIView) con seguimiento directo de toques y zona muerta de 4 pt para eliminar la cancelación de gestos entre paneo y toque al tener el teclado virtual abierto, añadiendo feedback háptico, indicador visual de clic y botón dedicado de clic izquierdo en la barra IME.\n\nCompilación #4 (v1.1.0)."
         }
       ]
     }
@@ -95,7 +96,7 @@
       "title": "Lanzamiento SpanPane 1.0.0",
       "identifier": "spanpane-1-0-0-launch",
       "caption": "Escritorios virtuales por USB-C o AirPlay, visor PDF/Office, Smart Search y privacidad 100 % local.",
-      "date": "2026-12-07T09:12:49+00:00",
+      "date": "2026-12-07T12:55:35+00:00",
       "tintColor": "#FF9F5A",
       "imageURL": "https://aitorsantafe.github.io/SpanPane/assets/og-card.png",
       "appID": "com.spanpane.app",

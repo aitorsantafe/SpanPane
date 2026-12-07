@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// S04 — Ajustes completos de apariencia, pantalla, navegación, periféricos, importación, Keychain e iCloud.
@@ -6,6 +7,7 @@ public struct SettingsView: View {
 
     @State private var showImportSheet = false
     @State private var showVaultSheet = false
+    @State private var selectedWallpaperPhoto: PhotosPickerItem?
 
     public init(coordinator: DesktopCoordinator) {
         self.coordinator = coordinator
@@ -14,10 +16,41 @@ public struct SettingsView: View {
     public var body: some View {
         Form {
             Section("Apariencia y pantalla externa") {
+                Picker("Modo de pantalla externa", selection: $coordinator.displayOutputMode) {
+                    ForEach(ExternalDisplayOutputMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+
                 Picker("Fondo de escritorio", selection: $coordinator.displayProfile.wallpaper) {
                     ForEach(DesktopWallpaper.allCases) { wp in
                         Text(wp.title).tag(wp)
                     }
+                }
+
+                PhotosPicker(
+                    selection: $selectedWallpaperPhoto,
+                    matching: .images
+                ) {
+                    HStack {
+                        Label("Elegir foto de fondo desde Fototeca", systemImage: "photo.fill")
+                        Spacer()
+                        if coordinator.customWallpaperData != nil {
+                            Text("Cargada")
+                                .font(DesignTokens.Typography.xs)
+                                .foregroundStyle(DesignTokens.Colors.success)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading) {
+                    HStack {
+                        Text("Oscurecer fondo para legibilidad")
+                        Spacer()
+                        Text("\(Int(coordinator.wallpaperDimming * 100)) %")
+                            .foregroundStyle(DesignTokens.Colors.textMuted)
+                    }
+                    Slider(value: $coordinator.wallpaperDimming, in: 0...0.75, step: 0.05)
                 }
 
                 Picker("Orientación del monitor", selection: $coordinator.displayProfile.orientation) {
@@ -128,6 +161,14 @@ public struct SettingsView: View {
         .tint(DesignTokens.Colors.accent)
         .onChange(of: coordinator.displayProfile) { coordinator.saveSettings() }
         .onChange(of: coordinator.peripheralConfig) { coordinator.saveSettings() }
+        .onChange(of: selectedWallpaperPhoto) {
+            guard let item = selectedWallpaperPhoto else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    coordinator.setCustomWallpaper(imageData: data)
+                }
+            }
+        }
         .sheet(isPresented: $showImportSheet) {
             BrowserImportSheet(coordinator: coordinator)
         }

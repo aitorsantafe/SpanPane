@@ -56,7 +56,10 @@ APP_PERMISSIONS = {
             'Permite consultar y gestionar tus recordatorios desde la app de escritorio.'
         ),
         'NSPhotoLibraryUsageDescription': (
-            'Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo.'
+            'Permite visualizar y editar tus fotos y vídeos a pantalla completa en el monitor o televisor externo.'
+        ),
+        'NSPhotoLibraryAddUsageDescription': (
+            'Permite guardar copias de tus fotos editadas directamente en tu Fototeca.'
         ),
     },
 }

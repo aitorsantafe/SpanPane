@@ -180,11 +180,24 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     @MainActor
     func reconcileExternalDisplays() {
+        let shouldExtend = coordinator.displayOutputMode == .extendDesktop
+
         if #available(iOS 27.0, *), let reg = externalAccessoryRegistration as? UISceneAccessoryRegistration {
-            if !reg.isEnabled {
-                reg.isEnabled = true
+            if reg.isEnabled != shouldExtend {
+                reg.isEnabled = shouldExtend
             }
         }
+
+        if !shouldExtend {
+            clearFallbackExternalWindow()
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                where Self.isExternalDisplayRole(scene.session.role) {
+                scene.windows.forEach { $0.isHidden = true }
+            }
+            updateDisplayDiagnostics()
+            return
+        }
+
         let connectedWindowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let mainScreen = primaryCompanionScene?.screen ?? connectedWindowScenes.first(where: {
             $0.session.role == .windowApplication
@@ -197,6 +210,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             mainScreen != nil && $0.screen !== mainScreen
         }) {
             activeExternalScene = externalScene
+            externalScene.windows.forEach { $0.isHidden = false }
             clearFallbackExternalWindow()
             let bounds = externalScene.screen.bounds
             let fps = externalScene.screen.maximumFramesPerSecond

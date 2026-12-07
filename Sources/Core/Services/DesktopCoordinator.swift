@@ -23,8 +23,20 @@ public final class DesktopCoordinator {
     // Hardware & connection state
     public private(set) var externalDisplay: ExternalDisplayState = .disconnected
     public var isSimulatedDisplayActive = false
+    public var displayOutputMode: ExternalDisplayOutputMode = .extendDesktop {
+        didSet {
+            UserDefaults.standard.set(displayOutputMode.rawValue, forKey: "com.spanpane.outputMode")
+            onRefreshDisplaysRequested?()
+        }
+    }
     public private(set) var hardwareSupport: HardwareVideoSupport = .supported(reason: "")
     public private(set) var displayDiagnosticsDetail = "Sin escaneo de pantallas aún"
+    public var customWallpaperData: Data?
+    public var wallpaperDimming: Double = 0.25 {
+        didSet {
+            UserDefaults.standard.set(wallpaperDimming, forKey: "com.spanpane.wallpaperDimming")
+        }
+    }
     public var onRefreshDisplaysRequested: (@MainActor () -> Void)?
     public var isPhysicalKeyboardConnected = false
     public var isPhysicalMouseConnected = false
@@ -59,6 +71,7 @@ public final class DesktopCoordinator {
     public var activeWindowID: UUID?
     public var cursorPosition = CGPoint(x: 420, y: 260)
     public var isCursorVisible = true
+    public var isCinemaMode = false
     public var activeSheet: CompanionSheetRoute?
     public var mobileFallbackTabID: UUID?
     public var isSmartSearchVisible = false
@@ -116,6 +129,15 @@ public final class DesktopCoordinator {
     // MARK: - Bootstrap
 
     public func bootstrap() async {
+        if let savedMode = UserDefaults.standard.string(forKey: "com.spanpane.outputMode"),
+           let mode = ExternalDisplayOutputMode(rawValue: savedMode) {
+            displayOutputMode = mode
+        }
+        if UserDefaults.standard.object(forKey: "com.spanpane.wallpaperDimming") != nil {
+            wallpaperDimming = UserDefaults.standard.double(forKey: "com.spanpane.wallpaperDimming")
+        }
+        loadCustomWallpaperFromDisk()
+
         hardwareSupport = capabilityService.evaluateHardwareSupport()
         micPermission = permissionsService.permissionState(for: .microphone)
         cameraPermission = permissionsService.permissionState(for: .camera)
@@ -220,6 +242,25 @@ public final class DesktopCoordinator {
 
     public func refreshExternalDisplayDetection() {
         onRefreshDisplaysRequested?()
+    }
+
+    public func setCustomWallpaper(imageData: Data) {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Wallpaper", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let target = dir.appendingPathComponent("custom_wallpaper.jpg")
+        try? imageData.write(to: target, options: .atomic)
+        customWallpaperData = imageData
+        displayProfile.wallpaper = .customPhoto
+        saveSettings()
+    }
+
+    private func loadCustomWallpaperFromDisk() {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        if let target = docs?.appendingPathComponent("Wallpaper/custom_wallpaper.jpg"),
+           let data = try? Data(contentsOf: target) {
+            customWallpaperData = data
+        }
     }
 
     // MARK: - F05 Window Management & Built-in App Launcher
@@ -333,20 +374,23 @@ public final class DesktopCoordinator {
 
     public func toggleMaximizeWindow(_ id: UUID) {
         guard let index = windows.firstIndex(where: { $0.id == id }) else { return }
-        if windows[index].isMaximized {
+        if windows[index].isMaximized && !isCinemaMode {
             if let restore = windows[index].restoreFrame {
                 windows[index].frame = clampFrame(restore)
             }
             windows[index].isMaximized = false
         } else {
-            windows[index].restoreFrame = windows[index].frame
+            if !windows[index].isMaximized {
+                windows[index].restoreFrame = windows[index].frame
+            }
             let size = effectiveExternalState.resolution
-            let topInset = displayProfile.statusBarVisible ? 32.0 : 8.0
-            let bottomDockInset = 76.0
+            let topInset = isCinemaMode ? 0.0 : (displayProfile.statusBarVisible ? 32.0 : 8.0)
+            let bottomDockInset = isCinemaMode ? 0.0 : 76.0
+            let horizontalInset = isCinemaMode ? 0.0 : 8.0
             windows[index].frame = CGRect(
-                x: 8,
+                x: horizontalInset,
                 y: topInset,
-                width: max(320, size.width - 16),
+                width: max(320, size.width - horizontalInset * 2),
                 height: max(240, size.height - topInset - bottomDockInset)
             )
             windows[index].isMaximized = true
@@ -366,6 +410,9 @@ public final class DesktopCoordinator {
 
     public func clampFrame(_ frame: CGRect) -> CGRect {
         let bounds = effectiveExternalState.resolution
+        if isCinemaMode {
+            return CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height)
+        }
         let minW: CGFloat = 280
         let minH: CGFloat = 220
         let clampedW = min(max(frame.width, minW), max(minW, bounds.width - 16))
@@ -428,10 +475,25 @@ public final class DesktopCoordinator {
         if let direct = URL(string: trimmed), let scheme = direct.scheme, ["http", "https"].contains(scheme.lowercased()) {
             return direct
         }
-        if !trimmed.contains(" "), trimmed.contains(".") {
-            return URL(string: "https://\(trimmed)")
+        if !trimmed.contains(" "), (trimmed.contains(".") || trimmed.contains(":")) {
+            let isLocalHTTP = trimmed.hasPrefix("localhost")
+                || trimmed.hasPrefix("192.168.")
+                || trimmed.hasPrefix("10.")
+                || trimmed.hasPrefix("172.")
+                || trimmed.contains(".local")
+                || trimmed.contains(":")
+            return URL(string: "\(isLocalHTTP ? "http" : "https")://\(trimmed)")
         }
         return peripheralConfig.searchEngine.searchURL(for: trimmed)
+    }
+
+    public func normalizeAppURLOrScheme(_ rawInput: String) -> URL? {
+        let trimmed = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let direct = URL(string: trimmed), let scheme = direct.scheme, !scheme.isEmpty, trimmed.contains("://") {
+            return direct
+        }
+        return normalizeInputToURL(trimmed)
     }
 
     public func navigateTab(_ tabID: UUID, rawInput: String) {
@@ -473,23 +535,56 @@ public final class DesktopCoordinator {
         saveSettings()
     }
 
-    public func addSiteToDock(title: String, url: URL) {
+    public func addSiteToDock(title: String, url: URL, symbolName: String = "app.badge.fill", pinToDock: Bool = true) {
         if let idx = bookmarks.firstIndex(where: { $0.url == url }) {
-            bookmarks[idx].pinnedToDock = true
+            bookmarks[idx].title = String(title.prefix(24))
+            bookmarks[idx].symbolName = symbolName
+            bookmarks[idx].pinnedToDock = pinToDock
         } else {
             let order = (bookmarks.map(\.sortOrder).max() ?? -1) + 1
             bookmarks.append(
                 Bookmark(
-                    title: String(title.prefix(20)),
+                    title: String(title.prefix(24)),
                     url: url,
-                    symbolName: "app.badge.fill",
+                    symbolName: symbolName,
                     showInBookmarksBar: true,
-                    pinnedToDock: true,
+                    pinnedToDock: pinToDock,
                     sortOrder: order
                 )
             )
         }
         saveBookmarksAsync()
+    }
+
+    public func removeBookmark(id: UUID) {
+        bookmarks.removeAll { $0.id == id }
+        saveBookmarksAsync()
+    }
+
+    public func togglePinToDock(bookmarkID: UUID) {
+        guard let idx = bookmarks.firstIndex(where: { $0.id == bookmarkID }) else { return }
+        bookmarks[idx].pinnedToDock.toggle()
+        saveBookmarksAsync()
+    }
+
+    public func toggleCinemaMode() {
+        isCinemaMode.toggle()
+        if let activeID = activeWindowID,
+           let idx = windows.firstIndex(where: { $0.id == activeID }) {
+            if isCinemaMode {
+                if !windows[idx].isMaximized {
+                    windows[idx].restoreFrame = windows[idx].frame
+                }
+                let size = effectiveExternalState.resolution
+                windows[idx].frame = CGRect(x: 0, y: 0, width: size.width, height: size.height)
+                windows[idx].isMaximized = true
+            } else if windows[idx].isMaximized {
+                if let restore = windows[idx].restoreFrame {
+                    windows[idx].frame = clampFrame(restore)
+                }
+                windows[idx].isMaximized = false
+            }
+        }
     }
 
     public func updateTabMetadata(tabID: UUID, title: String?, url: URL?, canGoBack: Bool, canGoForward: Bool, isLoading: Bool, progress: Double) {

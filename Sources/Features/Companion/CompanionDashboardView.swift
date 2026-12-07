@@ -24,6 +24,13 @@ public struct CompanionDashboardView: View {
                     onSettingsTap: { onNavigateTab(.settings) }
                 )
 
+                Picker("Modo de salida", selection: $coordinator.displayOutputMode) {
+                    ForEach(ExternalDisplayOutputMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+
                 StatusCard(
                     title: "Teclado físico",
                     systemImage: "keyboard",

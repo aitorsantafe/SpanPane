@@ -34,7 +34,8 @@ targets:
         NSMicrophoneUsageDescription: "Necesario para usar el micrófono durante llamadas y reuniones web en pantalla externa."
         NSCalendarsFullAccessUsageDescription: "Permite mostrar tus próximos eventos del calendario en el escritorio y en Búsqueda Inteligente."
         NSRemindersFullAccessUsageDescription: "Permite consultar y gestionar tus recordatorios desde la app de escritorio."
-        NSPhotoLibraryUsageDescription: "Permite visualizar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
+        NSPhotoLibraryUsageDescription: "Permite visualizar y editar tus fotos y vídeos a pantalla completa en el monitor o televisor externo."
+        NSPhotoLibraryAddUsageDescription: "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -62,8 +63,8 @@ targets:
         PRODUCT_NAME: SpanPane
         PRODUCT_MODULE_NAME: ExternalDesk
         PRODUCT_BUNDLE_IDENTIFIER: com.spanpane.app
-        MARKETING_VERSION: "1.0.2"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SUPPORTS_MACCATALYST: NO

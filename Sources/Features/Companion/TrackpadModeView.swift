@@ -8,6 +8,8 @@ public struct TrackpadModeView: View {
 
     @State private var showVirtualKeyboard = false
     @State private var virtualTextBuffer = ""
+    @State private var tapPulseID = UUID()
+    @State private var tapLabel: String?
     @FocusState private var isTextFieldFocused: Bool
 
     public init(coordinator: DesktopCoordinator) {
@@ -30,12 +32,30 @@ public struct TrackpadModeView: View {
                 oledDark: coordinator.peripheralConfig.oledDarkTrackpad,
                 tapToClick: coordinator.peripheralConfig.tapToClick,
                 onMove: { coordinator.moveCursor(by: $0) },
-                onClick: { coordinator.dispatchClick(button: $0) },
+                onClick: { button in
+                    coordinator.dispatchClick(button: button)
+                    tapLabel = button == .right ? "Clic derecho" : "Clic izquierdo"
+                    tapPulseID = UUID()
+                },
                 onScroll: { coordinator.dispatchScroll(delta: $0) },
                 onThreeFingerSwipeUp: { dismiss() }
             )
+            .overlay(alignment: .topTrailing) {
+                if let tapLabel {
+                    Text(tapLabel)
+                        .id(tapPulseID)
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.onAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(DesignTokens.Colors.accent.opacity(0.9))
+                        .clipShape(Capsule())
+                        .padding(DesignTokens.Space.sm)
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay(alignment: .bottom) {
-                Text("1 dedo: mover y clic • 2 dedos: desplazamiento • 3 dedos arriba: salir")
+                Text("1 dedo: mover y clic • 2 dedos: desplazamiento / clic dcho. • 3 dedos arriba: salir")
                     .font(DesignTokens.Typography.xs)
                     .foregroundStyle(DesignTokens.Colors.textMuted)
                     .multilineTextAlignment(.center)
@@ -110,6 +130,8 @@ public struct TrackpadModeView: View {
 
             Button {
                 coordinator.dispatchClick(button: .right)
+                tapLabel = "Clic derecho"
+                tapPulseID = UUID()
             } label: {
                 Text("Clic dcho.")
                     .font(DesignTokens.Typography.xs)
@@ -140,6 +162,20 @@ public struct TrackpadModeView: View {
                     flushText()
                 }
 
+            Button {
+                coordinator.dispatchClick(button: .left)
+                tapLabel = "Clic izquierdo"
+                tapPulseID = UUID()
+            } label: {
+                Image(systemName: "cursorarrow.click")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(DesignTokens.Colors.text)
+                    .frame(width: 40, height: 40)
+                    .background(DesignTokens.Colors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+            }
+            .accessibilityLabel("Clic izquierdo")
+
             PrimaryCTA("Enviar", size: .sm, fullWidth: false) {
                 flushText()
             }
@@ -167,7 +203,7 @@ public struct TrackpadModeView: View {
     }
 }
 
-// MARK: - UIKit Multi-Touch Trackpad Surface
+// MARK: - UIKit Multi-Touch Trackpad Surface (Deterministic Touch Tracking)
 
 private struct TrackpadGesturePad: UIViewRepresentable {
     let oledDark: Bool
@@ -177,42 +213,34 @@ private struct TrackpadGesturePad: UIViewRepresentable {
     let onScroll: (CGVector) -> Void
     let onThreeFingerSwipeUp: () -> Void
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
+    func makeUIView(context: Context) -> TrackpadSurfaceUIView {
+        let view = TrackpadSurfaceUIView()
         view.layer.cornerRadius = DesignTokens.Radius.xl
         view.layer.borderWidth = 1
         view.layer.borderColor = UIColor(DesignTokens.Colors.border).cgColor
+        view.isMultipleTouchEnabled = true
+        view.isExclusiveTouch = true
 
-        let panOne = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleOneFingerPan(_:)))
-        panOne.minimumNumberOfTouches = 1
-        panOne.maximumNumberOfTouches = 1
-        view.addGestureRecognizer(panOne)
-
-        let panTwo = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTwoFingerScroll(_:)))
-        panTwo.minimumNumberOfTouches = 2
-        panTwo.maximumNumberOfTouches = 2
-        view.addGestureRecognizer(panTwo)
-
-        let tapOne = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleSingleTap(_:)))
-        tapOne.numberOfTouchesRequired = 1
-        view.addGestureRecognizer(tapOne)
-
-        let tapTwo = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTwoFingerTap(_:)))
-        tapTwo.numberOfTouchesRequired = 2
-        view.addGestureRecognizer(tapTwo)
-
-        let swipeUpThree = UISwipeGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleThreeFingerSwipeUp))
+        let swipeUpThree = UISwipeGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleThreeFingerSwipeUp)
+        )
         swipeUpThree.direction = .up
         swipeUpThree.numberOfTouchesRequired = 3
+        swipeUpThree.cancelsTouchesInView = false
         view.addGestureRecognizer(swipeUpThree)
 
+        view.onSingleFingerMove = { delta in context.coordinator.parent.onMove(delta) }
+        view.onTwoFingerScroll = { delta in context.coordinator.parent.onScroll(delta) }
+        view.onTap = { button in context.coordinator.parent.onClick(button) }
         return view
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {
+    func updateUIView(_ uiView: TrackpadSurfaceUIView, context: Context) {
         uiView.backgroundColor = oledDark
             ? UIColor(DesignTokens.Colors.trackpadOledBg)
             : UIColor(DesignTokens.Colors.surface)
+        uiView.tapToClick = tapToClick
         context.coordinator.parent = self
     }
 
@@ -223,55 +251,134 @@ private struct TrackpadGesturePad: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject {
         var parent: TrackpadGesturePad
-        private var previousTranslation: CGPoint = .zero
-        private var previousScrollTranslation: CGPoint = .zero
 
         init(parent: TrackpadGesturePad) {
             self.parent = parent
         }
 
-        @objc func handleOneFingerPan(_ gesture: UIPanGestureRecognizer) {
-            let translation = gesture.translation(in: gesture.view)
-            switch gesture.state {
-            case .began:
-                previousTranslation = .zero
-            case .changed:
-                let dx = translation.x - previousTranslation.x
-                let dy = translation.y - previousTranslation.y
-                previousTranslation = translation
-                parent.onMove(CGVector(dx: dx, dy: dy))
-            default:
-                previousTranslation = .zero
-            }
-        }
-
-        @objc func handleTwoFingerScroll(_ gesture: UIPanGestureRecognizer) {
-            let translation = gesture.translation(in: gesture.view)
-            switch gesture.state {
-            case .began:
-                previousScrollTranslation = .zero
-            case .changed:
-                let dx = translation.x - previousScrollTranslation.x
-                let dy = translation.y - previousScrollTranslation.y
-                previousScrollTranslation = translation
-                parent.onScroll(CGVector(dx: dx, dy: dy))
-            default:
-                previousScrollTranslation = .zero
-            }
-        }
-
-        @objc func handleSingleTap(_ gesture: UITapGestureRecognizer) {
-            guard parent.tapToClick, gesture.state == .ended else { return }
-            parent.onClick(.left)
-        }
-
-        @objc func handleTwoFingerTap(_ gesture: UITapGestureRecognizer) {
-            guard gesture.state == .ended else { return }
-            parent.onClick(.right)
-        }
-
         @objc func handleThreeFingerSwipeUp() {
             parent.onThreeFingerSwipeUp()
         }
+    }
+}
+
+/// Superficie táctil UIKit con seguimiento directo de toques para evitar cancelación de tap cuando el teclado virtual está activo.
+@MainActor
+private final class TrackpadSurfaceUIView: UIView {
+    var tapToClick = true
+    var onSingleFingerMove: ((CGVector) -> Void)?
+    var onTwoFingerScroll: ((CGVector) -> Void)?
+    var onTap: ((PointerButton) -> Void)?
+
+    private var activeTouches: [UITouch: CGPoint] = [:]
+    private var initialPoints: [UITouch: CGPoint] = [:]
+    private var gestureStartTime: Date?
+    private var peakTouchCount = 0
+    private var totalTravel: CGFloat = 0
+    private var isDraggingCursor = false
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        if activeTouches.isEmpty {
+            gestureStartTime = Date()
+            peakTouchCount = 0
+            totalTravel = 0
+            isDraggingCursor = false
+            haptic.prepare()
+        }
+        for touch in touches {
+            let loc = touch.location(in: self)
+            activeTouches[touch] = loc
+            initialPoints[touch] = loc
+        }
+        peakTouchCount = max(peakTouchCount, activeTouches.count)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        let currentCount = activeTouches.count
+
+        if currentCount == 1, let touch = activeTouches.keys.first {
+            let previous = activeTouches[touch] ?? touch.location(in: self)
+            let current = touch.location(in: self)
+            let dx = current.x - previous.x
+            let dy = current.y - previous.y
+            activeTouches[touch] = current
+
+            let start = initialPoints[touch] ?? current
+            let distFromStart = hypot(current.x - start.x, current.y - start.y)
+            totalTravel = max(totalTravel, distFromStart)
+
+            // Pequeño umbral (4 pt) para que un toque con teclado abierto no se confunda con arrastre.
+            if distFromStart >= 4 || isDraggingCursor {
+                isDraggingCursor = true
+                onSingleFingerMove?(CGVector(dx: dx, dy: dy))
+            }
+        } else if currentCount == 2 {
+            var sumDx: CGFloat = 0
+            var sumDy: CGFloat = 0
+            for touch in activeTouches.keys {
+                let previous = activeTouches[touch] ?? touch.location(in: self)
+                let current = touch.location(in: self)
+                sumDx += (current.x - previous.x)
+                sumDy += (current.y - previous.y)
+                activeTouches[touch] = current
+                let start = initialPoints[touch] ?? current
+                totalTravel = max(totalTravel, hypot(current.x - start.x, current.y - start.y))
+            }
+            let avgDelta = CGVector(dx: sumDx / 2.0, dy: sumDy / 2.0)
+            if totalTravel >= 5 {
+                onTwoFingerScroll?(avgDelta)
+            }
+        } else {
+            for touch in touches {
+                activeTouches[touch] = touch.location(in: self)
+            }
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        for touch in touches {
+            let current = touch.location(in: self)
+            if let start = initialPoints[touch] {
+                totalTravel = max(totalTravel, hypot(current.x - start.x, current.y - start.y))
+            }
+            activeTouches.removeValue(forKey: touch)
+            initialPoints.removeValue(forKey: touch)
+        }
+
+        if activeTouches.isEmpty {
+            let elapsed = Date().timeIntervalSince(gestureStartTime ?? Date())
+            if elapsed < 0.45 {
+                if peakTouchCount == 1 && tapToClick && totalTravel < 12 {
+                    haptic.impactOccurred()
+                    onTap?(.left)
+                } else if peakTouchCount == 2 && totalTravel < 16 {
+                    haptic.impactOccurred()
+                    onTap?(.right)
+                }
+            }
+            resetState()
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        for touch in touches {
+            activeTouches.removeValue(forKey: touch)
+            initialPoints.removeValue(forKey: touch)
+        }
+        if activeTouches.isEmpty {
+            resetState()
+        }
+    }
+
+    private func resetState() {
+        gestureStartTime = nil
+        peakTouchCount = 0
+        totalTravel = 0
+        isDraggingCursor = false
     }
 }
