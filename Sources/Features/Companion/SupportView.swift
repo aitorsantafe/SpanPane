@@ -119,7 +119,7 @@ public struct SupportView: View {
         Pantalla externa: \(screenStatus)
         Detección UIKit: \(coordinator.displayDiagnosticsDetail)
         Teclado físico: \(coordinator.isPhysicalKeyboardConnected ? "Sí" : "No")
-        Ratón físico: \(coordinator.isPhysicalMouseConnected ? "Sí" : "No") (Captura: \(coordinator.isPointerLockedBySystem ? "Activa" : (coordinator.isPointerLockRequested ? "Solicitada" : "Inactiva")))
+        Ratón físico: \(coordinator.isPhysicalMouseConnected ? "Sí" : "No") (Captura: \(coordinator.isPointerLockedBySystem ? "Activa" : (coordinator.isPointerLockRequested ? "Solicitada" : "Inactiva")) | Movs: \(coordinator.mouseMoveEventCount) | Clics: \(coordinator.mouseButtonEventCount))
         Ventanas abiertas: \(coordinator.windows.count)
         """
     }

@@ -9,6 +9,7 @@ import SwiftUI
 public final class CursorState {
     public var position = CGPoint(x: 420, y: 260)
     public var isVisible = true
+    public var clickPulseID: UUID?
 
     public init(position: CGPoint = CGPoint(x: 420, y: 260), isVisible: Bool = true) {
         self.position = position
@@ -51,33 +52,41 @@ public final class DesktopHitRegistry {
     }
 }
 
+private struct IsInteractiveDesktopCanvasKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+public extension EnvironmentValues {
+    var isInteractiveDesktopCanvas: Bool {
+        get { self[IsInteractiveDesktopCanvasKey.self] }
+        set { self[IsInteractiveDesktopCanvasKey.self] = newValue }
+    }
+}
+
 private struct DesktopClickTargetModifier: ViewModifier {
+    @Environment(\.isInteractiveDesktopCanvas) private var isInteractiveCanvas
     let id: String
     let zIndex: Double
-    let registry: DesktopHitRegistry
+    let registry: DesktopHitRegistry?
     let action: @MainActor () -> Void
 
     func body(content: Content) -> some View {
-        content
-            .background(
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear {
-                            registry.register(
-                                id: id,
-                                frame: proxy.frame(in: .named("DesktopCanvas")),
-                                zIndex: zIndex,
-                                action: action
-                            )
-                        }
-                        .onChange(of: proxy.frame(in: .named("DesktopCanvas"))) { _, newFrame in
-                            registry.register(id: id, frame: newFrame, zIndex: zIndex, action: action)
-                        }
-                        .onDisappear {
-                            registry.unregister(id: id)
-                        }
-                }
-            )
+        if let registry, isInteractiveCanvas {
+            content
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onChange(of: proxy.frame(in: .named("DesktopCanvas")), initial: true) { _, newFrame in
+                                registry.register(id: id, frame: newFrame, zIndex: zIndex, action: action)
+                            }
+                            .onDisappear {
+                                registry.unregister(id: id)
+                            }
+                    }
+                )
+        } else {
+            content
+        }
     }
 }
 
@@ -85,7 +94,7 @@ public extension View {
     func desktopClickTarget(
         id: String,
         zIndex: Double = 100,
-        registry: DesktopHitRegistry,
+        registry: DesktopHitRegistry?,
         action: @escaping @MainActor () -> Void
     ) -> some View {
         modifier(DesktopClickTargetModifier(id: id, zIndex: zIndex, registry: registry, action: action))

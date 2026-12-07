@@ -331,17 +331,6 @@ public struct DesktopBrowserWindowView: View {
                         + (showFindBar ? 32 : 0),
                     coordinator: coordinator
                 )
-                .background(
-                    GeometryReader { proxy in
-                        Color.clear
-                            .onAppear {
-                                coordinator.webContentFrames[tab.windowID] = proxy.frame(in: .named("DesktopCanvas"))
-                            }
-                            .onChange(of: proxy.frame(in: .named("DesktopCanvas"))) { _, newFrame in
-                                coordinator.webContentFrames[tab.windowID] = newFrame
-                            }
-                    }
-                )
             }
         } else {
             ContentUnavailableView("Sin pestañas abiertas", systemImage: "globe")
@@ -479,6 +468,7 @@ private struct DownloadsPopoverView: View {
 // MARK: - Reparentable WKWebView Bridge
 
 public struct ReparentableWebView: UIViewRepresentable {
+    @Environment(\.isInteractiveDesktopCanvas) private var isInteractiveCanvas
     let tab: BrowserTab
     let windowFrame: CGRect
     let topChromeOffset: CGFloat
@@ -500,43 +490,14 @@ public struct ReparentableWebView: UIViewRepresentable {
 
     public func updateUIView(_ uiView: UIView, context: Context) {
         attachWebView(into: uiView)
-
-        let webFrame = coordinator.webContentFrames[tab.windowID] ?? CGRect(
-            x: windowFrame.minX,
-            y: windowFrame.minY + topChromeOffset,
-            width: max(1, windowFrame.width),
-            height: max(1, windowFrame.height - topChromeOffset)
-        )
-
-        if let click = coordinator.pendingClickToken,
-           click.id != context.coordinator.lastHandledClickID,
-           coordinator.activeWindowID == tab.windowID {
-            context.coordinator.lastHandledClickID = click.id
-            let local = CGPoint(
-                x: click.point.x - webFrame.minX,
-                y: click.point.y - webFrame.minY
+        if isInteractiveCanvas {
+            let fallbackWebFrame = CGRect(
+                x: windowFrame.minX,
+                y: windowFrame.minY + topChromeOffset,
+                width: max(1, windowFrame.width),
+                height: max(1, windowFrame.height - topChromeOffset)
             )
-            if local.x >= 0, local.y >= 0, local.x <= webFrame.width, local.y <= webFrame.height {
-                WebViewPool.shared.injectClick(tabID: tab.id, localPoint: local, button: click.button)
-            }
-        }
-
-        if let scroll = coordinator.pendingScrollToken,
-           scroll.id != context.coordinator.lastHandledScrollID,
-           coordinator.activeWindowID == tab.windowID {
-            context.coordinator.lastHandledScrollID = scroll.id
-            let local = CGPoint(
-                x: max(0, scroll.point.x - webFrame.minX),
-                y: max(0, scroll.point.y - webFrame.minY)
-            )
-            WebViewPool.shared.injectScroll(tabID: tab.id, localPoint: local, delta: scroll.delta)
-        }
-
-        if let textEvent = coordinator.pendingTextInputToken,
-           textEvent.id != context.coordinator.lastHandledTextID,
-           coordinator.activeWindowID == tab.windowID {
-            context.coordinator.lastHandledTextID = textEvent.id
-            WebViewPool.shared.injectText(tabID: tab.id, text: textEvent.text)
+            coordinator.webContentFrames[tab.windowID] = fallbackWebFrame
         }
     }
 

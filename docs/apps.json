@@ -72,12 +72,22 @@
           "NSPhotoLibraryAddUsageDescription": "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         }
       },
-      "version": "1.1.1",
-      "versionDate": "2026-12-07T22:01:00+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.1/SpanPane-1.1.1.ipa",
-      "versionDescription": "• Trackpad fluido sin lag (60/120 Hz): aislado el estado del cursor en CursorState para mover el puntero sin re-renderizar ventanas ni WebKit.\n• Clic con 1 dedo y ratón totalmente operativos: añadido DesktopHitRegistry para que el cursor virtual y el ratón pulsen botones nativos del Dock, semáforos, pestañas, marcadores, escritorios y Cajón de Apps, además de calibración exacta dentro de WKWebView.\n• Soporte real de ratón Bluetooth en iPhone: añadido CompanionHostingController con prefersPointerLocked, detección de GCMouseDidBecomeCurrent y UIPointerLockState, más interruptor directo en el Panel.\n• Todas las funciones visibles al instante: insignia v1.1.1, botón siempre visible para abrir el escritorio a pantalla completa, accesos directos a Suites y Apps (Jellyfin, Plex), Suite Office, Fototeca y Editor, Fondos de pantalla y vista previa en vivo dentro del Modo Trackpad.\n\nCompilación #5 (v1.1.1).",
-      "size": 1955392,
+      "version": "1.1.2",
+      "versionDate": "2026-12-07T22:45:00+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.2/SpanPane-1.1.2.ipa",
+      "versionDescription": "• Clic instantáneo directo en navegador (WKWebView) sin depender de redibujado SwiftUI: dispatchClick, dispatchScroll y teclado virtual ya inyectan directamente en las webs del monitor 1920x1080.\n• Feedback visual del clic en pantalla externa: anillo naranja animado alrededor del cursor virtual al hacer clic + punta de flecha alineada exactamente al píxel del clic.\n• Aislamiento de vistas previas (isInteractiveCanvas) para que las miniaturas del iPhone nunca alteren las coordenadas del monitor HDMI.\n• Soporte mejorado para ratón físico USB por cable y Bluetooth en iPhone: auto-activación de captura al conectar monitor externo, handlerQueue principal en GCMouse, telemetría de movimientos/clics en vivo (Movs/Clics) y gestos UIKit para punteros indirectos.\n\nCompilación #6 (v1.1.2).",
+      "size": 1974238,
       "versions": [
+        {
+          "version": "1.1.2",
+          "buildVersion": "6",
+          "size": 1974238,
+          "minOSVersion": "17.6",
+          "sha256": "7fa9ee8ccaef1e2a08f27d0ecfa4dcc9c3f548ff2d447e95b2b500f768053740",
+          "date": "2026-12-07T22:45:00+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.2/SpanPane-1.1.2.ipa",
+          "localizedDescription": "• Clic instantáneo directo en navegador (WKWebView) sin depender de redibujado SwiftUI: dispatchClick, dispatchScroll y teclado virtual ya inyectan directamente en las webs del monitor 1920x1080.\n• Feedback visual del clic en pantalla externa: anillo naranja animado alrededor del cursor virtual al hacer clic + punta de flecha alineada exactamente al píxel del clic.\n• Aislamiento de vistas previas (isInteractiveCanvas) para que las miniaturas del iPhone nunca alteren las coordenadas del monitor HDMI.\n• Soporte mejorado para ratón físico USB por cable y Bluetooth en iPhone: auto-activación de captura al conectar monitor externo, handlerQueue principal en GCMouse, telemetría de movimientos/clics en vivo (Movs/Clics) y gestos UIKit para punteros indirectos.\n\nCompilación #6 (v1.1.2)."
+        },
         {
           "version": "1.1.1",
           "buildVersion": "5",

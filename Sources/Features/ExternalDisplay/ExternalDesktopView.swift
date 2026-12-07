@@ -3,9 +3,11 @@ import SwiftUI
 /// S08 — Escritorio externo con múltiples escritorios virtuales, widgets, rotación/escala, Dock, Cajón de Apps y Smart Search.
 public struct ExternalDesktopView: View {
     @Bindable var coordinator: DesktopCoordinator
+    private let isInteractiveCanvas: Bool
 
-    public init(coordinator: DesktopCoordinator) {
+    public init(coordinator: DesktopCoordinator, isInteractiveCanvas: Bool = true) {
         self.coordinator = coordinator
+        self.isInteractiveCanvas = isInteractiveCanvas
     }
 
     public var body: some View {
@@ -115,6 +117,7 @@ public struct ExternalDesktopView: View {
                 .zIndex(9999)
             }
             .coordinateSpace(name: "DesktopCanvas")
+            .environment(\.isInteractiveDesktopCanvas, isInteractiveCanvas)
             .padding(coordinator.displayProfile.overscanInset)
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -465,10 +468,31 @@ private struct DesktopCursorOverlayView: View {
     let style: VirtualCursorStyle
     let scale: Double
 
+    @State private var rippleScale: CGFloat = 0.4
+    @State private var rippleOpacity: Double = 0
+
     var body: some View {
         if cursorState.isVisible {
-            VirtualCursorView(style: style, scale: scale)
-                .position(cursorState.position)
+            ZStack {
+                Circle()
+                    .stroke(DesignTokens.Colors.accent, lineWidth: 2.5)
+                    .frame(width: 28 * scale, height: 28 * scale)
+                    .scaleEffect(rippleScale)
+                    .opacity(rippleOpacity)
+
+                VirtualCursorView(style: style, scale: scale)
+            }
+            .position(cursorState.position)
+            .allowsHitTesting(false)
+            .onChange(of: cursorState.clickPulseID) { _, pulse in
+                guard pulse != nil else { return }
+                rippleScale = 0.4
+                rippleOpacity = 0.95
+                withAnimation(.easeOut(duration: 0.28)) {
+                    rippleScale = 1.65
+                    rippleOpacity = 0
+                }
+            }
         }
     }
 }

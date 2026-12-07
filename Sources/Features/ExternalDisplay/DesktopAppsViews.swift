@@ -510,6 +510,14 @@ public struct AppDrawerView: View {
                             .padding(.vertical, 5)
                             .background(DesignTokens.Colors.accent)
                             .clipShape(Capsule())
+                            .desktopClickTarget(
+                                id: "appdrawer-preset-\(preset.id)",
+                                zIndex: appDrawerZIndex + 5,
+                                registry: coordinator.hitRegistry
+                            ) {
+                                selectedPreset = preset
+                                presetURLInput = preset.defaultURL
+                            }
                         }
                         .padding(10)
                         .background(DesignTokens.Colors.surface)
@@ -561,6 +569,15 @@ public struct AppDrawerView: View {
                             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
                         }
                         .buttonStyle(.plain)
+                        .desktopClickTarget(
+                            id: "appdrawer-native-\(item.title)",
+                            zIndex: appDrawerZIndex + 5,
+                            registry: coordinator.hitRegistry
+                        ) {
+                            if let url = URL(string: item.scheme) {
+                                systemOpenURL(url)
+                            }
+                        }
                     }
                 }
             }

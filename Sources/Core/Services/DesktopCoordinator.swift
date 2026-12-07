@@ -78,6 +78,9 @@ public final class DesktopCoordinator {
         }
     }
     public var isPointerLockedBySystem = false
+    public var userDisabledPointerLock = false
+    public var mouseMoveEventCount = 0
+    public var mouseButtonEventCount = 0
     public var isCursorVisible: Bool {
         get { cursorState.isVisible }
         set { cursorState.isVisible = newValue }
@@ -699,6 +702,7 @@ public final class DesktopCoordinator {
 
     public func dispatchClick(button: PointerButton = .left) {
         cursorState.isVisible = true
+        cursorState.clickPulseID = UUID()
         let point = cursorState.position
 
         if button == .left, let nativeAction = hitRegistry.hitTest(point) {
@@ -710,6 +714,20 @@ public final class DesktopCoordinator {
             .filter({ $0.frame.contains(point) })
             .last {
             focusWindow(hitWindow.id)
+            if hitWindow.kind == .browser,
+               let tabID = hitWindow.activeTabID ?? tabs(for: hitWindow.id).first?.id {
+                let fallbackWebFrame = CGRect(
+                    x: hitWindow.frame.minX,
+                    y: hitWindow.frame.minY + 134,
+                    width: max(1, hitWindow.frame.width),
+                    height: max(1, hitWindow.frame.height - 134)
+                )
+                let webFrame = webContentFrames[hitWindow.id] ?? fallbackWebFrame
+                let local = CGPoint(x: point.x - webFrame.minX, y: point.y - webFrame.minY)
+                if local.x >= 0, local.y >= 0, local.x <= webFrame.width, local.y <= webFrame.height {
+                    WebViewPool.shared.injectClick(tabID: tabID, localPoint: local, button: button)
+                }
+            }
         }
         pendingClickToken = (UUID(), point, button)
     }
@@ -717,11 +735,25 @@ public final class DesktopCoordinator {
     public func dispatchScroll(delta: CGVector) {
         let sign: CGFloat = peripheralConfig.naturalScrolling ? 1 : -1
         let adjusted = CGVector(dx: delta.dx * sign, dy: delta.dy * sign)
-        pendingScrollToken = (UUID(), cursorPosition, adjusted)
+        let point = cursorState.position
+        if let hitWindow = visibleDesktopWindows.filter({ $0.frame.contains(point) }).last ?? windows.first(where: { $0.id == activeWindowID }),
+           hitWindow.kind == .browser,
+           let tabID = hitWindow.activeTabID ?? tabs(for: hitWindow.id).first?.id {
+            let webFrame = webContentFrames[hitWindow.id] ?? hitWindow.frame
+            let local = CGPoint(x: max(0, point.x - webFrame.minX), y: max(0, point.y - webFrame.minY))
+            WebViewPool.shared.injectScroll(tabID: tabID, localPoint: local, delta: adjusted)
+        }
+        pendingScrollToken = (UUID(), point, adjusted)
     }
 
     public func sendVirtualText(_ text: String) {
         guard !text.isEmpty else { return }
+        if let activeID = activeWindowID ?? visibleDesktopWindows.last(where: { $0.kind == .browser })?.id,
+           let window = windows.first(where: { $0.id == activeID }),
+           window.kind == .browser,
+           let tabID = window.activeTabID ?? tabs(for: window.id).first?.id {
+            WebViewPool.shared.injectText(tabID: tabID, text: text)
+        }
         pendingTextInputToken = (UUID(), text)
     }
 

@@ -74,18 +74,22 @@ public struct TrackpadModeView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             showLivePreview = !coordinator.externalDisplay.isConnected || coordinator.isSimulatedDisplayActive
-            if coordinator.isPhysicalMouseConnected {
+            if coordinator.isPhysicalMouseConnected && !coordinator.userDisabledPointerLock {
                 coordinator.isPointerLockRequested = true
             }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
-            coordinator.isPointerLockRequested = false
+            if !coordinator.externalDisplay.isConnected {
+                coordinator.isPointerLockRequested = false
+            }
         }
     }
 
     private func closeTrackpad() {
-        coordinator.isPointerLockRequested = false
+        if !coordinator.externalDisplay.isConnected {
+            coordinator.isPointerLockRequested = false
+        }
         if coordinator.activeSheet == .trackpadMode {
             coordinator.activeSheet = nil
         }
@@ -95,7 +99,7 @@ public struct TrackpadModeView: View {
     private var liveDesktopPreview: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width / 1280.0, geo.size.height / 720.0)
-            ExternalDesktopView(coordinator: coordinator)
+            ExternalDesktopView(coordinator: coordinator, isInteractiveCanvas: false)
                 .frame(width: 1280, height: 720)
                 .scaleEffect(scale, anchor: .center)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -399,11 +403,11 @@ private final class TrackpadSurfaceUIView: UIView {
 
         if activeTouches.isEmpty {
             let elapsed = Date().timeIntervalSince(gestureStartTime ?? Date())
-            if elapsed < 0.55 {
-                if peakTouchCount == 1 && tapToClick && totalTravel < 15 {
+            if elapsed < 0.70 {
+                if peakTouchCount == 1 && tapToClick && totalTravel < 22 {
                     haptic.impactOccurred()
                     onTap?(.left)
-                } else if peakTouchCount == 2 && totalTravel < 18 {
+                } else if peakTouchCount == 2 && totalTravel < 26 {
                     haptic.impactOccurred()
                     onTap?(.right)
                 }

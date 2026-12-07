@@ -344,6 +344,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             if let keyboard = GCKeyboard.coalesced {
                 self.bindKeyboardShortcuts(keyboard)
             }
+            if self.coordinator.isPhysicalMouseConnected,
+               !self.coordinator.userDisabledPointerLock,
+               self.coordinator.externalDisplay.isConnected
+                || self.coordinator.activeSheet == .trackpadMode
+                || self.coordinator.activeSheet == .secondaryMonitorMode {
+                self.coordinator.isPointerLockRequested = true
+            }
             if let scene = self.primaryCompanionScene {
                 self.coordinator.isPointerLockedBySystem = scene.pointerLockState?.isLocked ?? false
             }
@@ -393,14 +400,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let id = ObjectIdentifier(mouse)
         guard !boundMouseIDs.contains(id), let input = mouse.mouseInput else { return }
         boundMouseIDs.insert(id)
+        mouse.handlerQueue = .main
         input.mouseMovedHandler = { [weak self] _, deltaX, deltaY in
             Task { @MainActor in
+                self?.coordinator.mouseMoveEventCount += 1
                 self?.coordinator.moveCursor(by: CGVector(dx: CGFloat(deltaX), dy: CGFloat(-deltaY)))
             }
         }
         input.leftButton.pressedChangedHandler = { [weak self] _, _, isPressed in
             if isPressed {
                 Task { @MainActor in
+                    self?.coordinator.mouseButtonEventCount += 1
                     self?.coordinator.dispatchClick(button: .left)
                 }
             }
@@ -408,6 +418,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         input.rightButton?.pressedChangedHandler = { [weak self] _, _, isPressed in
             if isPressed {
                 Task { @MainActor in
+                    self?.coordinator.mouseButtonEventCount += 1
                     self?.coordinator.dispatchClick(button: .right)
                 }
             }
@@ -487,6 +498,7 @@ final class CompanionSceneDelegate: UIResponder, UIWindowSceneDelegate {
 private final class CompanionHostingController: UIHostingController<RootCompanionShellView> {
     private let coordinator: DesktopCoordinator
     private var lastHoverPoint: CGPoint?
+    private var lastPanTranslation: CGPoint = .zero
 
     init(coordinator: DesktopCoordinator, rootView: RootCompanionShellView) {
         self.coordinator = coordinator
@@ -504,9 +516,21 @@ private final class CompanionHostingController: UIHostingController<RootCompanio
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        let indirectType = NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)
+
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleIndirectHover(_:)))
-        hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        hover.allowedTouchTypes = [indirectType]
         view.addGestureRecognizer(hover)
+
+        let indirectPan = UIPanGestureRecognizer(target: self, action: #selector(handleIndirectPan(_:)))
+        indirectPan.allowedTouchTypes = [indirectType]
+        indirectPan.cancelsTouchesInView = false
+        view.addGestureRecognizer(indirectPan)
+
+        let indirectTap = UITapGestureRecognizer(target: self, action: #selector(handleIndirectTap(_:)))
+        indirectTap.allowedTouchTypes = [indirectType]
+        indirectTap.cancelsTouchesInView = false
+        view.addGestureRecognizer(indirectTap)
     }
 
     @objc private func handleIndirectHover(_ recognizer: UIHoverGestureRecognizer) {
@@ -523,6 +547,7 @@ private final class CompanionHostingController: UIHostingController<RootCompanio
             if let prev = lastHoverPoint {
                 let delta = CGVector(dx: (point.x - prev.x) * 2.2, dy: (point.y - prev.y) * 2.2)
                 if abs(delta.dx) > 0.01 || abs(delta.dy) > 0.01 {
+                    coordinator.mouseMoveEventCount += 1
                     coordinator.moveCursor(by: delta)
                 }
             }
@@ -530,6 +555,39 @@ private final class CompanionHostingController: UIHostingController<RootCompanio
         default:
             lastHoverPoint = nil
         }
+    }
+
+    @objc private func handleIndirectPan(_ recognizer: UIPanGestureRecognizer) {
+        guard !coordinator.isPointerLockedBySystem,
+              coordinator.activeSheet == .trackpadMode || coordinator.externalDisplay.isConnected else {
+            lastPanTranslation = .zero
+            return
+        }
+        let translation = recognizer.translation(in: view)
+        switch recognizer.state {
+        case .began:
+            lastPanTranslation = translation
+        case .changed:
+            let delta = CGVector(
+                dx: (translation.x - lastPanTranslation.x) * 2.2,
+                dy: (translation.y - lastPanTranslation.y) * 2.2
+            )
+            if abs(delta.dx) > 0.01 || abs(delta.dy) > 0.01 {
+                coordinator.mouseMoveEventCount += 1
+                coordinator.moveCursor(by: delta)
+            }
+            lastPanTranslation = translation
+        default:
+            lastPanTranslation = .zero
+        }
+    }
+
+    @objc private func handleIndirectTap(_ recognizer: UITapGestureRecognizer) {
+        guard recognizer.state == .ended,
+              !coordinator.isPointerLockedBySystem,
+              coordinator.activeSheet == .trackpadMode || coordinator.externalDisplay.isConnected else { return }
+        coordinator.mouseButtonEventCount += 1
+        coordinator.dispatchClick(button: .left)
     }
 }
 

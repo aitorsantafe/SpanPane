@@ -50,17 +50,29 @@ public struct CompanionDashboardView: View {
                 )
 
                 if coordinator.isPhysicalMouseConnected {
-                    Toggle(isOn: $coordinator.isPointerLockRequested) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Capturar ratón Bluetooth en SpanPane")
-                                .font(DesignTokens.Typography.smMedium)
-                                .foregroundStyle(DesignTokens.Colors.text)
-                            Text("Mueve el cursor virtual del escritorio y haz clic directamente con el ratón")
-                                .font(DesignTokens.Typography.xs)
-                                .foregroundStyle(DesignTokens.Colors.textMuted)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(isOn: Binding(
+                            get: { coordinator.isPointerLockRequested },
+                            set: { newValue in
+                                coordinator.userDisabledPointerLock = !newValue
+                                coordinator.isPointerLockRequested = newValue
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Capturar ratón (USB / Bluetooth)")
+                                    .font(DesignTokens.Typography.smMedium)
+                                    .foregroundStyle(DesignTokens.Colors.text)
+                                Text("Captura: \(coordinator.isPointerLockedBySystem ? "Activa" : (coordinator.isPointerLockRequested ? "Solicitada" : "Inactiva")) • Movs: \(coordinator.mouseMoveEventCount) • Clics: \(coordinator.mouseButtonEventCount)")
+                                    .font(DesignTokens.Typography.xs)
+                                    .foregroundStyle(DesignTokens.Colors.accent)
+                            }
                         }
+                        .tint(DesignTokens.Colors.accent)
+
+                        Text("En iPhone, si al activar la captura no mueve el puntero por cable/BT, activa Ajustes > Accesibilidad > Tocar > AssistiveTouch.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(DesignTokens.Colors.textMuted)
                     }
-                    .tint(DesignTokens.Colors.accent)
                     .padding(DesignTokens.Space.sm)
                     .background(DesignTokens.Colors.surface)
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
@@ -181,7 +193,7 @@ public struct CompanionDashboardView: View {
                     Text("Panel de control")
                         .font(DesignTokens.Typography.xl)
                         .foregroundStyle(DesignTokens.Colors.text)
-                    Text("v1.1.1")
+                    Text("v1.1.2")
                         .font(DesignTokens.Typography.xs)
                         .foregroundStyle(DesignTokens.Colors.accent)
                         .padding(.horizontal, 7)

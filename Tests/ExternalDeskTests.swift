@@ -330,5 +330,14 @@ struct ExternalDeskTests {
         coordinator.onPointerLockPreferenceChanged = { lockUpdates += 1 }
         coordinator.isPointerLockRequested = true
         #expect(lockUpdates == 1)
+
+        // Direct webview click path when clicking inside open browser window (outside native hitRegistry targets)
+        let beforePulse = coordinator.cursorState.clickPulseID
+        if let firstWin = coordinator.visibleDesktopWindows.first {
+            coordinator.cursorPosition = CGPoint(x: firstWin.frame.midX, y: firstWin.frame.midY)
+            coordinator.dispatchClick(button: .left)
+            #expect(coordinator.cursorState.clickPulseID != beforePulse)
+            #expect(coordinator.pendingClickToken != nil)
+        }
     }
 }

@@ -2,6 +2,18 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.2] - 2026-12-07
+
+### Añadido
+- **Feedback visual de clic en el monitor externo**: anillo naranja animado alrededor del cursor virtual (`clickPulseID`) en cada clic del trackpad o ratón.
+- **Telemetría en vivo de eventos de ratón**: contadores `Movs` y `Clics` visibles tanto en **Panel de control** como en **Soporte y diagnóstico**, más guía rápida de *AssistiveTouch* para ratones USB/BT en iPhone.
+
+### Corregido
+- **Clic directo en páginas web (`WKWebView`) sin depender de redibujado SwiftUI**: `DesktopCoordinator.dispatchClick`, `dispatchScroll` y `sendVirtualText` ahora invocan directamente a `WebViewPool.shared` usando las coordenadas exactas de `webContentFrames`.
+- **Alineación exacta de la punta del puntero y registro aislado (`isInteractiveCanvas`)**: alineada la punta visual de la flecha del cursor sobre la coordenada real del clic y evitado que las vistas previas en miniatura sobrescriban los botones del monitor `1920×1080`.
+- **Captura automática para ratón por cable USB / Bluetooth y puntero indirecto**: activación automática de captura al conectar monitor externo y ratón, `handlerQueue = .main` explícito en `GCMouse`, y gestos UIKit `UIPanGestureRecognizer` / `UITapGestureRecognizer` filtrados por `indirectPointer` para ratones gestionados por iOS / AssistiveTouch.
+- **Tolerancia ampliada para toque de 1 dedo en Trackpad**: ampliada ventana de detección (`0,70 s` / `22 pt`) en `TrackpadSurfaceUIView`.
+
 ## [1.1.1] - 2026-12-07
 
 ### Añadido

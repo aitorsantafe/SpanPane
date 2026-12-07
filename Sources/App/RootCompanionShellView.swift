@@ -86,7 +86,7 @@ public struct RootCompanionShellView: View {
     private var simulatedExternalPreview: some View {
         GeometryReader { geo in
             let scale = min(geo.size.width / 1280.0, geo.size.height / 720.0)
-            ExternalDesktopView(coordinator: coordinator)
+            ExternalDesktopView(coordinator: coordinator, isInteractiveCanvas: false)
                 .frame(width: 1280, height: 720)
                 .scaleEffect(scale, anchor: .center)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -102,12 +102,16 @@ private struct SecondaryPhoneMonitorView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            ExternalDesktopView(coordinator: coordinator)
+            ExternalDesktopView(
+                coordinator: coordinator,
+                isInteractiveCanvas: !coordinator.externalDisplay.isConnected
+            )
 
             HStack(spacing: DesignTokens.Space.xs) {
                 if coordinator.isPhysicalMouseConnected {
                     Button {
                         coordinator.isPointerLockRequested.toggle()
+                        coordinator.userDisabledPointerLock = !coordinator.isPointerLockRequested
                     } label: {
                         Label(
                             coordinator.isPointerLockRequested ? "Ratón capturado" : "Capturar ratón",
@@ -124,7 +128,9 @@ private struct SecondaryPhoneMonitorView: View {
                 }
 
                 Button {
-                    coordinator.isPointerLockRequested = false
+                    if !coordinator.externalDisplay.isConnected {
+                        coordinator.isPointerLockRequested = false
+                    }
                     coordinator.activeSheet = nil
                 } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -138,12 +144,14 @@ private struct SecondaryPhoneMonitorView: View {
         }
         .background(DesignTokens.Colors.bg.ignoresSafeArea())
         .onAppear {
-            if coordinator.isPhysicalMouseConnected {
+            if coordinator.isPhysicalMouseConnected && !coordinator.userDisabledPointerLock {
                 coordinator.isPointerLockRequested = true
             }
         }
         .onDisappear {
-            coordinator.isPointerLockRequested = false
+            if !coordinator.externalDisplay.isConnected {
+                coordinator.isPointerLockRequested = false
+            }
         }
     }
 }

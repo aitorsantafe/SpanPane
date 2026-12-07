@@ -496,6 +496,7 @@ public struct VirtualCursorView: View {
                     .font(.system(size: 20 * scale, weight: .semibold))
                     .foregroundStyle(DesignTokens.Colors.text)
                     .shadow(color: DesignTokens.Colors.bg, radius: 2, x: 0, y: 1)
+                    .offset(x: 6 * scale, y: 8 * scale)
             case .minimalDot:
                 Circle()
                     .fill(DesignTokens.Colors.accent.opacity(0.85))
@@ -506,6 +507,7 @@ public struct VirtualCursorView: View {
                     .font(.system(size: 22 * scale, weight: .bold))
                     .foregroundStyle(DesignTokens.Colors.warning)
                     .shadow(color: DesignTokens.Colors.bg, radius: 3)
+                    .offset(x: 6 * scale, y: 8 * scale)
             }
         }
         .allowsHitTesting(false)
