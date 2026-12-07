@@ -117,6 +117,7 @@ public struct SupportView: View {
         Modelo: \(UIDevice.current.model)
         iOS: \(UIDevice.current.systemVersion)
         Pantalla externa: \(screenStatus)
+        Detección UIKit: \(coordinator.displayDiagnosticsDetail)
         Teclado físico: \(coordinator.isPhysicalKeyboardConnected ? "Sí" : "No")
         Ratón físico: \(coordinator.isPhysicalMouseConnected ? "Sí" : "No")
         Ventanas abiertas: \(coordinator.windows.count)

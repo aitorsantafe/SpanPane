@@ -24,6 +24,8 @@ public final class DesktopCoordinator {
     public private(set) var externalDisplay: ExternalDisplayState = .disconnected
     public var isSimulatedDisplayActive = false
     public private(set) var hardwareSupport: HardwareVideoSupport = .supported(reason: "")
+    public private(set) var displayDiagnosticsDetail = "Sin escaneo de pantallas aún"
+    public var onRefreshDisplaysRequested: (@MainActor () -> Void)?
     public var isPhysicalKeyboardConnected = false
     public var isPhysicalMouseConnected = false
     public var isGameControllerConnected = false
@@ -130,7 +132,15 @@ public final class DesktopCoordinator {
             async let loadedEntitlement = billingService.currentEntitlement()
             async let onboardingDone = repository.hasCompletedOnboarding()
 
-            self.displayProfile = try await profile
+            let loadedProfile = try await profile
+            if !externalDisplay.isConnected {
+                self.displayProfile = loadedProfile
+            } else {
+                var merged = loadedProfile
+                merged.screenIdentifier = self.displayProfile.screenIdentifier
+                merged.displayName = self.displayProfile.displayName
+                self.displayProfile = merged
+            }
             self.peripheralConfig = try await peripheral
             self.windows = try await loadedWindows
             self.tabs = try await loadedTabs
@@ -181,10 +191,19 @@ public final class DesktopCoordinator {
     // MARK: - F01 External Display Lifecycle
 
     public func attachExternalDisplay(identifier: String, name: String, resolution: CGSize, refreshRate: Int) async {
+        markExternalDisplayConnected(
+            identifier: identifier,
+            name: name,
+            resolution: resolution,
+            refreshRate: refreshRate
+        )
+        try? await repository.saveDisplayProfile(displayProfile)
+    }
+
+    public func markExternalDisplayConnected(identifier: String, name: String, resolution: CGSize, refreshRate: Int) {
         externalDisplay = .connected(displayName: name, resolution: resolution, refreshRate: refreshRate)
         displayProfile.screenIdentifier = identifier
         displayProfile.displayName = name
-        try? await repository.saveDisplayProfile(displayProfile)
         let effectiveRes = effectiveExternalState.resolution
         cursorPosition = CGPoint(x: effectiveRes.width / 2, y: effectiveRes.height / 2)
     }
@@ -193,6 +212,14 @@ public final class DesktopCoordinator {
         externalDisplay = .disconnected
         try? await repository.saveWindows(windows)
         try? await repository.saveTabs(tabs)
+    }
+
+    public func updateDisplayDiagnostics(_ detail: String) {
+        displayDiagnosticsDetail = detail
+    }
+
+    public func refreshExternalDisplayDetection() {
+        onRefreshDisplaysRequested?()
     }
 
     // MARK: - F05 Window Management & Built-in App Launcher

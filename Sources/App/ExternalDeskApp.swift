@@ -9,6 +9,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     private let billingService: StoreKitBillingService
     private let maintenanceJobs = MaintenanceJobsService()
     private var peripheralObservers: [NSObjectProtocol] = []
+    private var displayObservers: [NSObjectProtocol] = []
+    private var displayRescanTask: Task<Void, Never>?
+
+    weak var primaryCompanionScene: UIWindowScene?
+    private weak var activeExternalScene: UIWindowScene?
+    private var fallbackExternalWindow: UIWindow?
+    private var fallbackExternalScreenID: ObjectIdentifier?
 
     override init() {
         if ProcessInfo.processInfo.arguments.contains("--uitesting-reset") {
@@ -34,14 +41,24 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         observeHardwarePeripherals()
+        observeDisplayLifecycle()
         maintenanceJobs.runStartupJobs(sqliteRepo: sqliteRepo, coordinator: coordinator)
+
         let coord = coordinator
+        coord.onRefreshDisplaysRequested = { [weak self] in
+            self?.reconcileExternalDisplays()
+        }
+
         Task {
             await billingService.startObservingTransactions { newState in
                 Task { @MainActor in
                     coord.applyEntitlementUpdate(newState)
                 }
             }
+        }
+
+        Task { @MainActor [weak self] in
+            self?.reconcileExternalDisplays()
         }
         return true
     }
@@ -51,9 +68,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
-        if connectingSceneSession.role == .windowExternalDisplayNonInteractive {
+        if Self.isExternalDisplayRole(connectingSceneSession.role) {
             let config = UISceneConfiguration(
-                name: "External Display Configuration",
+                name: connectingSceneSession.role == .windowExternalDisplayNonInteractive
+                    ? "External Display Configuration"
+                    : "External Display Legacy Configuration",
                 sessionRole: connectingSceneSession.role
             )
             config.delegateClass = ExternalDisplaySceneDelegate.self
@@ -67,6 +86,195 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         config.delegateClass = CompanionSceneDelegate.self
         return config
     }
+
+    nonisolated private static func isExternalDisplayRole(_ role: UISceneSession.Role) -> Bool {
+        role == .windowExternalDisplayNonInteractive || role == .windowExternalDisplay
+    }
+
+    // MARK: - Display Detection & Mirroring Fallback
+
+    private func observeDisplayLifecycle() {
+        let center = NotificationCenter.default
+        let names: [Notification.Name] = [
+            UIScene.willConnectNotification,
+            UIScene.didActivateNotification,
+            UIScene.didDisconnectNotification,
+            UIApplication.didBecomeActiveNotification,
+            UIApplication.willEnterForegroundNotification,
+            UIScreen.didConnectNotification,
+            UIScreen.didDisconnectNotification,
+            UIScreen.modeDidChangeNotification
+        ]
+
+        for name in names {
+            displayObservers.append(
+                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    Task { @MainActor [weak self] in
+                        self?.reconcileExternalDisplays()
+                    }
+                }
+            )
+        }
+
+        displayObservers.append(
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.stopForegroundRescan()
+                }
+            }
+        )
+        startForegroundRescan()
+    }
+
+    @MainActor
+    private func startForegroundRescan() {
+        guard displayRescanTask == nil else { return }
+        displayRescanTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, let self else { break }
+                if UIApplication.shared.applicationState == .active {
+                    self.reconcileExternalDisplays()
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func stopForegroundRescan() {
+        displayRescanTask?.cancel()
+        displayRescanTask = nil
+    }
+
+    @MainActor
+    func handleExternalSceneConnected(_ windowScene: UIWindowScene, session: UISceneSession) {
+        activeExternalScene = windowScene
+        clearFallbackExternalWindow()
+        let bounds = windowScene.screen.bounds
+        let fps = windowScene.screen.maximumFramesPerSecond
+        coordinator.markExternalDisplayConnected(
+            identifier: session.persistentIdentifier,
+            name: "Monitor Externo",
+            resolution: bounds.size,
+            refreshRate: fps
+        )
+        updateDisplayDiagnostics()
+        Task {
+            await coordinator.attachExternalDisplay(
+                identifier: session.persistentIdentifier,
+                name: "Monitor Externo",
+                resolution: bounds.size,
+                refreshRate: fps
+            )
+        }
+    }
+
+    @MainActor
+    func handleExternalSceneDisconnected(_ windowScene: UIWindowScene) {
+        if activeExternalScene === windowScene {
+            activeExternalScene = nil
+        }
+        reconcileExternalDisplays()
+    }
+
+    @MainActor
+    func reconcileExternalDisplays() {
+        let connectedWindowScenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let mainScreen = primaryCompanionScene?.screen ?? connectedWindowScenes.first(where: {
+            $0.session.role == .windowApplication
+        })?.screen ?? UIScreen.screens.first
+
+        // 1. Prefer UIWindowScene external display sessions when iOS provides one.
+        if let externalScene = connectedWindowScenes.first(where: {
+            Self.isExternalDisplayRole($0.session.role)
+        }) ?? connectedWindowScenes.first(where: {
+            mainScreen != nil && $0.screen !== mainScreen
+        }) {
+            activeExternalScene = externalScene
+            clearFallbackExternalWindow()
+            let bounds = externalScene.screen.bounds
+            let fps = externalScene.screen.maximumFramesPerSecond
+            if case .disconnected = coordinator.externalDisplay {
+                coordinator.markExternalDisplayConnected(
+                    identifier: externalScene.session.persistentIdentifier,
+                    name: "Monitor Externo",
+                    resolution: bounds.size,
+                    refreshRate: fps
+                )
+            }
+            updateDisplayDiagnostics()
+            return
+        }
+
+        // 2. Fallback for HDMI adapters / iPad Mirror Display where iOS exposes a second UIScreen instead of a UIScene.
+        if let mainScreen, let secondaryScreen = UIScreen.screens.first(where: { $0 !== mainScreen }) {
+            let screenID = ObjectIdentifier(secondaryScreen)
+            if fallbackExternalScreenID != screenID || fallbackExternalWindow == nil {
+                let window = UIWindow(frame: secondaryScreen.bounds)
+                window.screen = secondaryScreen
+                window.backgroundColor = .black
+                window.rootViewController = UIHostingController(
+                    rootView: ExternalDesktopView(coordinator: coordinator)
+                )
+                window.isHidden = false
+                fallbackExternalWindow = window
+                fallbackExternalScreenID = screenID
+            } else if let existing = fallbackExternalWindow {
+                existing.frame = secondaryScreen.bounds
+                existing.isHidden = false
+            }
+
+            let bounds = secondaryScreen.bounds
+            let fps = secondaryScreen.maximumFramesPerSecond
+            let identifier = "hdmi-\(Int(bounds.width))x\(Int(bounds.height))"
+            coordinator.markExternalDisplayConnected(
+                identifier: identifier,
+                name: "Monitor Externo HDMI",
+                resolution: bounds.size,
+                refreshRate: fps
+            )
+            updateDisplayDiagnostics()
+            return
+        }
+
+        // 3. No external scene and no secondary UIScreen detected.
+        clearFallbackExternalWindow()
+        if case .connected = coordinator.externalDisplay {
+            Task {
+                await coordinator.detachExternalDisplay()
+            }
+        }
+        updateDisplayDiagnostics()
+    }
+
+    @MainActor
+    private func clearFallbackExternalWindow() {
+        fallbackExternalWindow?.isHidden = true
+        fallbackExternalWindow = nil
+        fallbackExternalScreenID = nil
+    }
+
+    @MainActor
+    private func updateDisplayDiagnostics() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let sceneSummary = scenes.map { scene in
+            let r = scene.screen.bounds.size
+            return "\(scene.session.role.rawValue) (\(Int(r.width))×\(Int(r.height)))"
+        }.joined(separator: ", ")
+
+        let screens = UIScreen.screens
+        let screenSummary = screens.enumerated().map { idx, scr in
+            let sz = scr.bounds.size
+            let mirror = scr.mirrored != nil ? " espejo" : ""
+            return "#\(idx) \(Int(sz.width))×\(Int(sz.height))@\(scr.maximumFramesPerSecond)Hz\(mirror)"
+        }.joined(separator: ", ")
+
+        coordinator.updateDisplayDiagnostics(
+            "Escenas (\(scenes.count)): \(sceneSummary.isEmpty ? "ninguna" : sceneSummary) | UIScreen (\(screens.count)): \(screenSummary.isEmpty ? "ninguna" : screenSummary)"
+        )
+    }
+
+    // MARK: - Physical Peripherals
 
     private func observeHardwarePeripherals() {
         let center = NotificationCenter.default
@@ -91,7 +299,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         peripheralObservers.append(center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { _ in
             Task { @MainActor in updateStatus() }
         })
-
         peripheralObservers.append(center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
             Task { @MainActor in updateStatus() }
         })
@@ -162,12 +369,33 @@ final class CompanionSceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene,
               let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
 
+        // If iPadOS extended desktop opens a secondary application scene on an external screen, render desktop there.
+        if let primary = appDelegate.primaryCompanionScene, primary.screen !== windowScene.screen {
+            let extWindow = UIWindow(windowScene: windowScene)
+            extWindow.frame = windowScene.coordinateSpace.bounds
+            extWindow.backgroundColor = .black
+            extWindow.rootViewController = UIHostingController(
+                rootView: ExternalDesktopView(coordinator: appDelegate.coordinator)
+            )
+            self.window = extWindow
+            extWindow.isHidden = false
+            appDelegate.handleExternalSceneConnected(windowScene, session: session)
+            return
+        }
+
+        appDelegate.primaryCompanionScene = windowScene
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = UIHostingController(
             rootView: RootCompanionShellView(coordinator: appDelegate.coordinator)
         )
         self.window = window
         window.makeKeyAndVisible()
+        appDelegate.reconcileExternalDisplays()
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+        appDelegate.reconcileExternalDisplays()
     }
 }
 
@@ -183,31 +411,28 @@ final class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene,
               let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
 
-        let bounds = windowScene.screen.bounds
-        let fps = windowScene.screen.maximumFramesPerSecond
-        let coordinator = appDelegate.coordinator
-
-        Task {
-            await coordinator.attachExternalDisplay(
-                identifier: session.persistentIdentifier,
-                name: "Monitor Externo",
-                resolution: bounds.size,
-                refreshRate: fps
-            )
-        }
-
         let externalWindow = UIWindow(windowScene: windowScene)
+        externalWindow.frame = windowScene.coordinateSpace.bounds
+        externalWindow.backgroundColor = .black
         externalWindow.rootViewController = UIHostingController(
-            rootView: ExternalDesktopView(coordinator: coordinator)
+            rootView: ExternalDesktopView(coordinator: appDelegate.coordinator)
         )
         self.window = externalWindow
         externalWindow.isHidden = false
+
+        appDelegate.handleExternalSceneConnected(windowScene, session: session)
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard let windowScene = scene as? UIWindowScene,
+              let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+        appDelegate.handleExternalSceneConnected(windowScene, session: windowScene.session)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
-        guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
-        Task {
-            await appDelegate.coordinator.detachExternalDisplay()
-        }
+        guard let windowScene = scene as? UIWindowScene,
+              let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+        self.window = nil
+        appDelegate.handleExternalSceneDisconnected(windowScene)
     }
 }

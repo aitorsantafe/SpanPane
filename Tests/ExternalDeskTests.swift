@@ -246,4 +246,18 @@ struct ExternalDeskTests {
         // Malformed CSV returns empty without crashing
         #expect(BrowserImporterService.parsePasswordsCSV("header\ninvalid_line\n").isEmpty)
     }
+
+    @Test("Temporary Pro unlock and 50% discounted pricing plans")
+    @MainActor
+    func temporaryProUnlockAndHalfPricing() async throws {
+        let lockedTierState = EntitlementState(tier: .none, status: .expired, expiresAt: nil)
+        #expect(lockedTierState.isUnlocked == FeatureFlags.unlockAllProTemporarily)
+
+        let coordinator = makeCoordinator()
+        await coordinator.bootstrap()
+        #expect(coordinator.entitlement.isUnlocked)
+        #expect(coordinator.availablePlans.count == 2)
+        #expect(coordinator.availablePlans.first(where: { $0.id == "com.spanpane.yearly" })?.priceCents == 749)
+        #expect(coordinator.availablePlans.first(where: { $0.id == "com.spanpane.lifetime" })?.priceCents == 1249)
+    }
 }

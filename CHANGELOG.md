@@ -2,6 +2,16 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-07
+
+### Añadido / Cambiado
+- **Todas las funciones Pro activadas temporalmente**: habilitado `FeatureFlags.unlockAllProTemporarily = true` para desbloquear sin restricciones toda la experiencia completa hasta nuevo aviso.
+- **Rebaja del 50 % en ambos planes**: Plan Anual pasa de `14,99 €/año` a **`7,49 €/año`** y Licencia Permanente pasa de `24,99 €` a **`12,49 €`** en `Products.storekit` y `StoreKitBillingService`.
+
+### Corregido
+- **Detección HDMI / Adaptadores USB-C y Modo Espejo**: añadido soporte dual para roles de escena `UIWindowSceneSessionRoleExternalDisplayNonInteractive` y `UIWindowSceneSessionRoleExternalDisplay`, además de respaldo automático vía `UIScreen.screens` / `UIScreen.didConnectNotification` para sacar el adaptador HDMI del modo espejo y mostrar el escritorio a pantalla completa en el monitor.
+- **Reconciliación automática y diagnóstico en vivo**: re-escaneo automático al activar la app o conectar cables con retraso de handshake, botón manual *Buscar monitor HDMI / AirPlay* en el panel y telemetría de `UIWindowScene` / `UIScreen` visible en **Soporte y diagnóstico**.
+
 ## [1.0.0] - 2026-12-07
 
 ### Añadido

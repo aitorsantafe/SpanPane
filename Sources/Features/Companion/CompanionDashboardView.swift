@@ -105,6 +105,15 @@ public struct CompanionDashboardView: View {
 
                 if !coordinator.externalDisplay.isConnected {
                     PrimaryCTA(
+                        "Buscar monitor HDMI / AirPlay",
+                        systemImage: "arrow.clockwise",
+                        variant: .secondary,
+                        size: .md
+                    ) {
+                        coordinator.refreshExternalDisplayDetection()
+                    }
+
+                    PrimaryCTA(
                         coordinator.isSimulatedDisplayActive ? "Ocultar vista previa simulada" : "Probar escritorio sin monitor conectado",
                         systemImage: "rectangle.on.rectangle",
                         variant: .secondary,
@@ -165,12 +174,15 @@ public struct CompanionDashboardView: View {
     }
 
     private var entitlementSubtitle: String {
+        if FeatureFlags.unlockAllProTemporarily {
+            return "Funciones Pro desbloqueadas temporalmente"
+        }
         switch coordinator.entitlement.tier {
-        case .freeTrial: "Prueba gratuita activa"
-        case .weekly: "Suscripción semanal activa"
-        case .yearly: "Suscripción anual activa"
-        case .lifetime: "Licencia permanente"
-        case .none: "Modo gratuito limitado"
+        case .freeTrial: return "Prueba gratuita activa"
+        case .weekly: return "Suscripción semanal activa"
+        case .yearly: return "Suscripción anual activa"
+        case .lifetime: return "Licencia permanente"
+        case .none: return "Modo gratuito limitado"
         }
     }
 

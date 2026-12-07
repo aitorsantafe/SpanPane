@@ -449,7 +449,12 @@ public enum SmartSearchCategory: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
-// MARK: - Monetization Entities
+// MARK: - Feature Flags & Monetization Entities
+
+public enum FeatureFlags {
+    /// Desbloquea todas las funciones Pro temporalmente hasta reactivar el paywall comercial.
+    public static let unlockAllProTemporarily = true
+}
 
 public enum SubscriptionTier: String, Codable, CaseIterable, Identifiable, Sendable {
     case freeTrial = "free_trial"
@@ -506,7 +511,10 @@ public struct EntitlementState: Equatable, Sendable {
     public var lastVerifiedAt: Date
 
     public var isUnlocked: Bool {
-        status == .active && tier != .none
+        if FeatureFlags.unlockAllProTemporarily {
+            return true
+        }
+        return status == .active && tier != .none
     }
 
     public init(

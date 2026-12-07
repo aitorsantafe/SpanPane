@@ -215,18 +215,19 @@ public actor StubBillingService: BillingServiceProtocol {
                 id: "com.spanpane.yearly",
                 tier: .yearly,
                 title: "Plan Anual",
-                subtitle: "Incluye 7 días de prueba sin coste",
-                formattedPrice: "14,99 €/año",
-                priceCents: 1499,
-                badgeText: "7 días gratis"
+                subtitle: "Incluye 7 días de prueba sin coste (-50 %)",
+                formattedPrice: "7,49 €/año",
+                priceCents: 749,
+                badgeText: "50 % DTO"
             ),
             PlanProduct(
                 id: "com.spanpane.lifetime",
                 tier: .lifetime,
                 title: "Licencia Permanente",
-                subtitle: "Pago único sin renovaciones",
-                formattedPrice: "24,99 €",
-                priceCents: 2499
+                subtitle: "Pago único sin renovaciones (-50 %)",
+                formattedPrice: "12,49 €",
+                priceCents: 1249,
+                badgeText: "50 % DTO"
             )
         ]
     }

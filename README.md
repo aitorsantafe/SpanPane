@@ -75,7 +75,7 @@
 | **🔍 Smart Search (`⌥Space`)** | Buscador universal de apps fijadas, archivos en sandbox, calculadora instantánea, conversiones de unidades y eventos de calendario. | `SmartSearchOverlayView` + `SmartEvaluator` |
 | **📄 Suite local offline** | Explorador de archivos, visor/anotador PDF, visor Office, Notas rápidas, Calculadora, Calendario/Recordatorios, Fototeca y reproductor multimedia. | `PDFKit` · `QuickLook` · `EventKit` · `PhotosUI` · `AVKit` |
 | **🎮 Control híbrido** | Trackpad oscuro OLED con gestos, barra IME CJK/español y soporte para ratón, teclado (`⌥Space`) y mando Bluetooth (*Cloud Gaming*). | `GCMouse` · `GCKeyboard` · `GCController` |
-| **💳 Precios sin rodeos** | Prueba gratuita de 7 días (`0 €`), suscripción anual (`14,99 €/año`) o pago único permanente (`24,99 €`), sin suscripciones semanales. | `StoreKit 2` (`Products.storekit`) |
+| **💳 Precios sin rodeos** | Acceso **Pro desbloqueado temporalmente**, prueba gratuita de 7 días (`0 €`), suscripción anual al 50 % (`7,49 €/año`) o licencia permanente al 50 % (`12,49 €`). | `StoreKit 2` (`Products.storekit`) |
 
 ---
 

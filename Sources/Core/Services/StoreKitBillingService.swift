@@ -70,7 +70,7 @@ public actor StoreKitBillingService: BillingServiceProtocol {
                     formattedPrice: product.displayPrice,
                     priceCents: max(0, priceCents),
                     currency: currency,
-                    badgeText: tier == .yearly ? "7 días gratis" : nil
+                    badgeText: tier == .yearly ? "50 % DTO · 7 días gratis" : "50 % DTO"
                 )
             }
     }
@@ -92,6 +92,9 @@ public actor StoreKitBillingService: BillingServiceProtocol {
         }
 
         if bestTier == .none {
+            if FeatureFlags.unlockAllProTemporarily {
+                return EntitlementState(tier: .lifetime, status: .active, expiresAt: nil, lastVerifiedAt: Date())
+            }
             return EntitlementState(tier: .freeTrial, status: .active, expiresAt: Calendar.current.date(byAdding: .day, value: 7, to: Date()))
         }
 
@@ -190,18 +193,19 @@ public actor StoreKitBillingService: BillingServiceProtocol {
             id: "com.spanpane.yearly",
             tier: .yearly,
             title: "Plan Anual",
-            subtitle: "Prueba gratuita de 7 días y renovación anual",
-            formattedPrice: "14,99 €/año",
-            priceCents: 1499,
-            badgeText: "7 días gratis"
+            subtitle: "Prueba gratuita de 7 días y renovación anual (-50 %)",
+            formattedPrice: "7,49 €/año",
+            priceCents: 749,
+            badgeText: "50 % DTO · 7 días gratis"
         ),
         PlanProduct(
             id: "com.spanpane.lifetime",
             tier: .lifetime,
             title: "Licencia Permanente",
-            subtitle: "Pago único sin suscripciones",
-            formattedPrice: "24,99 €",
-            priceCents: 2499
+            subtitle: "Pago único sin suscripciones (-50 %)",
+            formattedPrice: "12,49 €",
+            priceCents: 1249,
+            badgeText: "50 % DTO"
         )
     ]
 }
