@@ -10,6 +10,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     private let maintenanceJobs = MaintenanceJobsService()
     private var peripheralObservers: [NSObjectProtocol] = []
     private var displayObservers: [NSObjectProtocol] = []
+    private var boundMouseIDs: Set<ObjectIdentifier> = []
     private var displayRescanTask: Task<Void, Never>?
 
     weak var primaryCompanionScene: UIWindowScene?
@@ -333,39 +334,65 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             self.coordinator.isPhysicalKeyboardConnected = GCKeyboard.coalesced != nil
             self.coordinator.isGameControllerConnected = !GCController.controllers().isEmpty
             let mice = GCMouse.mice()
-            self.coordinator.isPhysicalMouseConnected = !mice.isEmpty
+            self.coordinator.isPhysicalMouseConnected = !mice.isEmpty || GCMouse.current != nil
             for mouse in mice {
                 self.bindMouseInput(mouse)
+            }
+            if let current = GCMouse.current {
+                self.bindMouseInput(current)
             }
             if let keyboard = GCKeyboard.coalesced {
                 self.bindKeyboardShortcuts(keyboard)
             }
+            if let scene = self.primaryCompanionScene {
+                self.coordinator.isPointerLockedBySystem = scene.pointerLockState?.isLocked ?? false
+            }
         }
         updateStatus()
 
-        peripheralObservers.append(center.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
+        let peripheralNotifications: [Notification.Name] = [
+            .GCControllerDidConnect,
+            .GCControllerDidDisconnect,
+            .GCKeyboardDidConnect,
+            .GCKeyboardDidDisconnect,
+            .GCMouseDidConnect,
+            .GCMouseDidBecomeCurrent,
+            .GCMouseDidStopBeingCurrent
+        ]
+        for name in peripheralNotifications {
+            peripheralObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                Task { @MainActor in updateStatus() }
+            })
+        }
+
+        peripheralObservers.append(center.addObserver(forName: .GCMouseDidDisconnect, object: nil, queue: .main) { [weak self] notification in
+            let disconnectedID = (notification.object as? GCMouse).map(ObjectIdentifier.init)
+            Task { @MainActor in
+                if let disconnectedID {
+                    self?.boundMouseIDs.remove(disconnectedID)
+                }
+                updateStatus()
+            }
         })
-        peripheralObservers.append(center.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
-        })
-        peripheralObservers.append(center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
-        })
-        peripheralObservers.append(center.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
-        })
-        peripheralObservers.append(center.addObserver(forName: .GCMouseDidConnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
-        })
-        peripheralObservers.append(center.addObserver(forName: .GCMouseDidDisconnect, object: nil, queue: .main) { _ in
-            Task { @MainActor in updateStatus() }
+
+        peripheralObservers.append(center.addObserver(forName: UIPointerLockState.didChangeNotification, object: nil, queue: .main) { [weak self] notification in
+            let locked = (notification.userInfo?[UIPointerLockState.sceneUserInfoKey] as? UIScene)?.pointerLockState?.isLocked
+                ?? (notification.object as? UIWindowScene)?.pointerLockState?.isLocked
+            Task { @MainActor in
+                if let locked {
+                    self?.coordinator.isPointerLockedBySystem = locked
+                } else if let scene = self?.primaryCompanionScene {
+                    self?.coordinator.isPointerLockedBySystem = scene.pointerLockState?.isLocked ?? false
+                }
+            }
         })
     }
 
     @MainActor
     private func bindMouseInput(_ mouse: GCMouse) {
-        guard let input = mouse.mouseInput else { return }
+        let id = ObjectIdentifier(mouse)
+        guard !boundMouseIDs.contains(id), let input = mouse.mouseInput else { return }
+        boundMouseIDs.insert(id)
         input.mouseMovedHandler = { [weak self] _, deltaX, deltaY in
             Task { @MainActor in
                 self?.coordinator.moveCursor(by: CGVector(dx: CGFloat(deltaX), dy: CGFloat(-deltaY)))
@@ -435,9 +462,13 @@ final class CompanionSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         appDelegate.primaryCompanionScene = windowScene
         let window = UIWindow(windowScene: windowScene)
-        let rootVC = UIHostingController(
+        let rootVC = CompanionHostingController(
+            coordinator: appDelegate.coordinator,
             rootView: RootCompanionShellView(coordinator: appDelegate.coordinator)
         )
+        appDelegate.coordinator.onPointerLockPreferenceChanged = { [weak rootVC] in
+            rootVC?.setNeedsUpdateOfPrefersPointerLocked()
+        }
         window.rootViewController = rootVC
         self.window = window
         window.makeKeyAndVisible()
@@ -448,6 +479,57 @@ final class CompanionSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
         appDelegate.reconcileExternalDisplays()
+        window?.rootViewController?.setNeedsUpdateOfPrefersPointerLocked()
+    }
+}
+
+@MainActor
+private final class CompanionHostingController: UIHostingController<RootCompanionShellView> {
+    private let coordinator: DesktopCoordinator
+    private var lastHoverPoint: CGPoint?
+
+    init(coordinator: DesktopCoordinator, rootView: RootCompanionShellView) {
+        self.coordinator = coordinator
+        super.init(rootView: rootView)
+    }
+
+    @available(*, unavailable)
+    @MainActor required dynamic init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var prefersPointerLocked: Bool {
+        coordinator.isPointerLockRequested
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleIndirectHover(_:)))
+        hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        view.addGestureRecognizer(hover)
+    }
+
+    @objc private func handleIndirectHover(_ recognizer: UIHoverGestureRecognizer) {
+        guard !coordinator.isPointerLockedBySystem,
+              coordinator.activeSheet == .trackpadMode || coordinator.externalDisplay.isConnected else {
+            lastHoverPoint = nil
+            return
+        }
+        let point = recognizer.location(in: view)
+        switch recognizer.state {
+        case .began:
+            lastHoverPoint = point
+        case .changed:
+            if let prev = lastHoverPoint {
+                let delta = CGVector(dx: (point.x - prev.x) * 2.2, dy: (point.y - prev.y) * 2.2)
+                if abs(delta.dx) > 0.01 || abs(delta.dy) > 0.01 {
+                    coordinator.moveCursor(by: delta)
+                }
+            }
+            lastHoverPoint = point
+        default:
+            lastHoverPoint = nil
+        }
     }
 }
 

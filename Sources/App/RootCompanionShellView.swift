@@ -36,26 +36,51 @@ public struct RootCompanionShellView: View {
 
             FloatingPillTabBar(selection: $selectedTab)
                 .padding(.bottom, DesignTokens.Space.sm)
+
+            if coordinator.activeSheet == .trackpadMode {
+                TrackpadModeView(coordinator: coordinator)
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .transition(.move(edge: .bottom))
+                    .zIndex(20)
+            } else if coordinator.activeSheet == .secondaryMonitorMode {
+                SecondaryPhoneMonitorView(coordinator: coordinator)
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
         }
         .background(DesignTokens.Colors.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
-        .sheet(item: $coordinator.activeSheet) { route in
+        .sheet(item: modalSheetBinding) { route in
             switch route {
             case .onboarding:
                 OnboardingView(coordinator: coordinator)
-            case .trackpadMode:
-                TrackpadModeView(coordinator: coordinator)
             case .paywall:
                 PaywallView(coordinator: coordinator)
             case .mobileFallback(let tabID):
                 MobileFallbackSheet(coordinator: coordinator, tabID: tabID)
-            case .secondaryMonitorMode:
-                SecondaryPhoneMonitorView(coordinator: coordinator)
+            case .trackpadMode, .secondaryMonitorMode:
+                EmptyView()
             }
         }
         .task {
             await coordinator.bootstrap()
         }
+    }
+
+    private var modalSheetBinding: Binding<CompanionSheetRoute?> {
+        Binding(
+            get: {
+                switch coordinator.activeSheet {
+                case .onboarding, .paywall, .mobileFallback:
+                    return coordinator.activeSheet
+                case .trackpadMode, .secondaryMonitorMode, .none:
+                    return nil
+                }
+            },
+            set: { newValue in
+                coordinator.activeSheet = newValue
+            }
+        )
     }
 
     private var simulatedExternalPreview: some View {
@@ -71,22 +96,54 @@ public struct RootCompanionShellView: View {
     }
 }
 
-/// Permite usar la propia pantalla del iPhone/iPad como segunda pantalla adicional junto al monitor.
+/// Permite usar la propia pantalla del iPhone/iPad como pantalla completa interactiva (y 2ª pantalla si hay monitor).
 private struct SecondaryPhoneMonitorView: View {
     @Bindable var coordinator: DesktopCoordinator
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             ExternalDesktopView(coordinator: coordinator)
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 26))
-                    .foregroundStyle(DesignTokens.Colors.text)
-                    .padding(DesignTokens.Space.md)
+
+            HStack(spacing: DesignTokens.Space.xs) {
+                if coordinator.isPhysicalMouseConnected {
+                    Button {
+                        coordinator.isPointerLockRequested.toggle()
+                    } label: {
+                        Label(
+                            coordinator.isPointerLockRequested ? "Ratón capturado" : "Capturar ratón",
+                            systemImage: "computermouse.fill"
+                        )
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(coordinator.isPointerLockRequested ? DesignTokens.Colors.onAccent : DesignTokens.Colors.text)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(coordinator.isPointerLockRequested ? DesignTokens.Colors.accent : DesignTokens.Colors.surfaceElevated.opacity(0.9))
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button {
+                    coordinator.isPointerLockRequested = false
+                    coordinator.activeSheet = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 26))
+                        .foregroundStyle(DesignTokens.Colors.text)
+                        .padding(DesignTokens.Space.sm)
+                }
+                .accessibilityLabel("Cerrar pantalla completa")
             }
+            .padding(DesignTokens.Space.sm)
+        }
+        .background(DesignTokens.Colors.bg.ignoresSafeArea())
+        .onAppear {
+            if coordinator.isPhysicalMouseConnected {
+                coordinator.isPointerLockRequested = true
+            }
+        }
+        .onDisappear {
+            coordinator.isPointerLockRequested = false
         }
     }
 }

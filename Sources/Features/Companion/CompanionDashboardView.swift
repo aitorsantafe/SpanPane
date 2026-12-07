@@ -44,10 +44,27 @@ public struct CompanionDashboardView: View {
                     title: "Ratón / Trackpad",
                     systemImage: "computermouse",
                     status: coordinator.isPhysicalMouseConnected
-                        ? .connected("Conectado")
+                        ? .connected(coordinator.isPointerLockedBySystem ? "Conectado (Captura activa)" : "Conectado")
                         : .disconnected("Trackpad táctil disponible"),
                     onSettingsTap: { onNavigateTab(.settings) }
                 )
+
+                if coordinator.isPhysicalMouseConnected {
+                    Toggle(isOn: $coordinator.isPointerLockRequested) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Capturar ratón Bluetooth en SpanPane")
+                                .font(DesignTokens.Typography.smMedium)
+                                .foregroundStyle(DesignTokens.Colors.text)
+                            Text("Mueve el cursor virtual del escritorio y haz clic directamente con el ratón")
+                                .font(DesignTokens.Typography.xs)
+                                .foregroundStyle(DesignTokens.Colors.textMuted)
+                        }
+                    }
+                    .tint(DesignTokens.Colors.accent)
+                    .padding(DesignTokens.Space.sm)
+                    .background(DesignTokens.Colors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+                }
 
                 StatusCard(
                     title: "Salida de audio",
@@ -110,6 +127,19 @@ public struct CompanionDashboardView: View {
                 }
                 .padding(.top, DesignTokens.Space.xs)
 
+                PrimaryCTA(
+                    coordinator.externalDisplay.isConnected
+                        ? "Usar esta pantalla como 2ª pantalla"
+                        : "Abrir Escritorio a pantalla completa",
+                    systemImage: "ipad.and.iphone",
+                    variant: .secondary,
+                    size: .md
+                ) {
+                    coordinator.activeSheet = .secondaryMonitorMode
+                }
+
+                quickSuitesSection
+
                 if !coordinator.externalDisplay.isConnected {
                     PrimaryCTA(
                         "Buscar monitor HDMI / AirPlay",
@@ -127,15 +157,6 @@ public struct CompanionDashboardView: View {
                         size: .md
                     ) {
                         coordinator.isSimulatedDisplayActive.toggle()
-                    }
-                } else {
-                    PrimaryCTA(
-                        "Usar esta pantalla como 2ª pantalla",
-                        systemImage: "ipad.and.iphone",
-                        variant: .secondary,
-                        size: .md
-                    ) {
-                        coordinator.activeSheet = .secondaryMonitorMode
                     }
                 }
             }
@@ -156,9 +177,18 @@ public struct CompanionDashboardView: View {
     private var headerRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Panel de control")
-                    .font(DesignTokens.Typography.xl)
-                    .foregroundStyle(DesignTokens.Colors.text)
+                HStack(spacing: 8) {
+                    Text("Panel de control")
+                        .font(DesignTokens.Typography.xl)
+                        .foregroundStyle(DesignTokens.Colors.text)
+                    Text("v1.1.1")
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.accent)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(DesignTokens.Colors.surfaceElevated)
+                        .clipShape(Capsule())
+                }
                 Text(entitlementSubtitle)
                     .font(DesignTokens.Typography.xs)
                     .foregroundStyle(DesignTokens.Colors.textMuted)
@@ -199,6 +229,69 @@ public struct CompanionDashboardView: View {
             .connected("\(name) • \(Int(resolution.width))×\(Int(resolution.height))")
         case .disconnected:
             .disconnected("Conecta cable USB-C / HDMI o AirPlay")
+        }
+    }
+
+    private var quickSuitesSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.xs) {
+            Text("Suites y acceso rápido")
+                .font(DesignTokens.Typography.smMedium)
+                .foregroundStyle(DesignTokens.Colors.text)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: DesignTokens.Space.xs) {
+                quickLaunchTile("Suites y Apps", subtitle: "Jellyfin, Plex, IPTV", symbol: "square.grid.2x2.fill") {
+                    openDesktopTool(.appDrawer, title: "Aplicaciones")
+                }
+                quickLaunchTile("Suite Office", subtitle: "GenOffice, Docs, CSV", symbol: "tablecells.fill") {
+                    openDesktopTool(.officeViewer, title: "Suite Office")
+                }
+                quickLaunchTile("Fototeca y Editor", subtitle: "Filtros y recorte", symbol: "photo.on.rectangle.angled") {
+                    openDesktopTool(.photos, title: "Fototeca y Editor")
+                }
+                quickLaunchTile("Fondos de pantalla", subtitle: "Temas y foto propia", symbol: "photo.fill") {
+                    onNavigateTab(.settings)
+                }
+            }
+        }
+        .padding(.top, DesignTokens.Space.xs)
+    }
+
+    private func quickLaunchTile(_ title: String, subtitle: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: DesignTokens.Space.xs) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(DesignTokens.Colors.accent)
+                    .frame(width: 34, height: 34)
+                    .background(DesignTokens.Colors.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(DesignTokens.Typography.xs)
+                        .foregroundStyle(DesignTokens.Colors.text)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(DesignTokens.Colors.textMuted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(DesignTokens.Space.xs)
+            .background(DesignTokens.Colors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+            .overlay(
+                RoundedRectangle(cornerRadius: DesignTokens.Radius.md)
+                    .stroke(DesignTokens.Colors.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openDesktopTool(_ kind: WindowKind, title: String) {
+        coordinator.openBuiltInApp(kind, title: title)
+        if !coordinator.externalDisplay.isConnected {
+            coordinator.activeSheet = .secondaryMonitorMode
         }
     }
 

@@ -4,6 +4,7 @@ import SwiftUI
 public struct DesktopWindowFrameView<Content: View>: View {
     private let window: DesktopWindow
     private let isActive: Bool
+    private let hitRegistry: DesktopHitRegistry?
     private let onFocus: () -> Void
     private let onMoveOrResize: (CGRect) -> Void
     private let onClose: () -> Void
@@ -17,6 +18,7 @@ public struct DesktopWindowFrameView<Content: View>: View {
     public init(
         window: DesktopWindow,
         isActive: Bool,
+        hitRegistry: DesktopHitRegistry? = nil,
         onFocus: @escaping () -> Void,
         onMoveOrResize: @escaping (CGRect) -> Void,
         onClose: @escaping () -> Void,
@@ -26,6 +28,7 @@ public struct DesktopWindowFrameView<Content: View>: View {
     ) {
         self.window = window
         self.isActive = isActive
+        self.hitRegistry = hitRegistry
         self.onFocus = onFocus
         self.onMoveOrResize = onMoveOrResize
         self.onClose = onClose
@@ -71,6 +74,9 @@ public struct DesktopWindowFrameView<Content: View>: View {
         HStack(spacing: DesignTokens.Space.sm) {
             WindowTrafficLights(
                 isActive: isActive,
+                hitRegistry: hitRegistry,
+                windowID: window.id,
+                zIndex: Double(window.zIndex) * 10 + 5,
                 onClose: onClose,
                 onMinimize: onMinimize,
                 onMaximize: onMaximize

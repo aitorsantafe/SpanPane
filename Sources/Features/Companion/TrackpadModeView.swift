@@ -7,6 +7,7 @@ public struct TrackpadModeView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showVirtualKeyboard = false
+    @State private var showLivePreview = true
     @State private var virtualTextBuffer = ""
     @State private var tapPulseID = UUID()
     @State private var tapLabel: String?
@@ -24,6 +25,10 @@ public struct TrackpadModeView: View {
                 disconnectedBanner
             }
 
+            if showLivePreview {
+                liveDesktopPreview
+            }
+
             if showVirtualKeyboard || coordinator.peripheralConfig.imeBarEnabled {
                 virtualKeyboardInputBar
             }
@@ -38,7 +43,7 @@ public struct TrackpadModeView: View {
                     tapPulseID = UUID()
                 },
                 onScroll: { coordinator.dispatchScroll(delta: $0) },
-                onThreeFingerSwipeUp: { dismiss() }
+                onThreeFingerSwipeUp: { closeTrackpad() }
             )
             .overlay(alignment: .topTrailing) {
                 if let tapLabel {
@@ -68,16 +73,47 @@ public struct TrackpadModeView: View {
         .background(DesignTokens.Colors.bg.ignoresSafeArea())
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            showLivePreview = !coordinator.externalDisplay.isConnected || coordinator.isSimulatedDisplayActive
+            if coordinator.isPhysicalMouseConnected {
+                coordinator.isPointerLockRequested = true
+            }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            coordinator.isPointerLockRequested = false
         }
+    }
+
+    private func closeTrackpad() {
+        coordinator.isPointerLockRequested = false
+        if coordinator.activeSheet == .trackpadMode {
+            coordinator.activeSheet = nil
+        }
+        dismiss()
+    }
+
+    private var liveDesktopPreview: some View {
+        GeometryReader { geo in
+            let scale = min(geo.size.width / 1280.0, geo.size.height / 720.0)
+            ExternalDesktopView(coordinator: coordinator)
+                .frame(width: 1280, height: 720)
+                .scaleEffect(scale, anchor: .center)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+        }
+        .frame(height: 185)
+        .background(DesignTokens.Colors.bg)
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: DesignTokens.Radius.md)
+                .stroke(DesignTokens.Colors.border, lineWidth: 1)
+        )
     }
 
     private var topUtilityBar: some View {
         HStack(spacing: DesignTokens.Space.xs) {
             Button {
-                dismiss()
+                closeTrackpad()
             } label: {
                 Label("Salir", systemImage: "chevron.down")
                     .font(DesignTokens.Typography.smMedium)
@@ -89,6 +125,18 @@ public struct TrackpadModeView: View {
             }
 
             Spacer()
+
+            Button {
+                showLivePreview.toggle()
+            } label: {
+                Image(systemName: showLivePreview ? "rectangle.inset.filled" : "rectangle")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(showLivePreview ? DesignTokens.Colors.onAccent : DesignTokens.Colors.text)
+                    .frame(width: 38, height: 38)
+                    .background(showLivePreview ? DesignTokens.Colors.accent : DesignTokens.Colors.surface)
+                    .clipShape(Capsule())
+            }
+            .accessibilityLabel("Mostrar u ocultar vista del escritorio")
 
             Button {
                 showVirtualKeyboard.toggle()
@@ -219,7 +267,7 @@ private struct TrackpadGesturePad: UIViewRepresentable {
         view.layer.borderWidth = 1
         view.layer.borderColor = UIColor(DesignTokens.Colors.border).cgColor
         view.isMultipleTouchEnabled = true
-        view.isExclusiveTouch = true
+        view.isExclusiveTouch = false
 
         let swipeUpThree = UISwipeGestureRecognizer(
             target: context.coordinator,
@@ -351,11 +399,11 @@ private final class TrackpadSurfaceUIView: UIView {
 
         if activeTouches.isEmpty {
             let elapsed = Date().timeIntervalSince(gestureStartTime ?? Date())
-            if elapsed < 0.45 {
-                if peakTouchCount == 1 && tapToClick && totalTravel < 12 {
+            if elapsed < 0.55 {
+                if peakTouchCount == 1 && tapToClick && totalTravel < 15 {
                     haptic.impactOccurred()
                     onTap?(.left)
-                } else if peakTouchCount == 2 && totalTravel < 16 {
+                } else if peakTouchCount == 2 && totalTravel < 18 {
                     haptic.impactOccurred()
                     onTap?(.right)
                 }

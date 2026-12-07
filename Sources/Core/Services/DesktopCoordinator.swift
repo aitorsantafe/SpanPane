@@ -69,8 +69,23 @@ public final class DesktopCoordinator {
 
     // Active UI state
     public var activeWindowID: UUID?
-    public var cursorPosition = CGPoint(x: 420, y: 260)
-    public var isCursorVisible = true
+    public let cursorState = CursorState()
+    public let hitRegistry = DesktopHitRegistry()
+    public var webContentFrames: [UUID: CGRect] = [:]
+    public var isPointerLockRequested = false {
+        didSet {
+            onPointerLockPreferenceChanged?()
+        }
+    }
+    public var isPointerLockedBySystem = false
+    public var isCursorVisible: Bool {
+        get { cursorState.isVisible }
+        set { cursorState.isVisible = newValue }
+    }
+    public var cursorPosition: CGPoint {
+        get { cursorState.position }
+        set { cursorState.position = newValue }
+    }
     public var isCinemaMode = false
     public var activeSheet: CompanionSheetRoute?
     public var mobileFallbackTabID: UUID?
@@ -81,6 +96,7 @@ public final class DesktopCoordinator {
     public private(set) var pendingClickToken: (id: UUID, point: CGPoint, button: PointerButton)?
     public private(set) var pendingScrollToken: (id: UUID, point: CGPoint, delta: CGVector)?
     public private(set) var pendingTextInputToken: (id: UUID, text: String)?
+    public var onPointerLockPreferenceChanged: (@MainActor () -> Void)?
 
     private let repository: any LocalRepositoryProtocol
     private let capabilityService: any DisplayCapabilityServiceProtocol
@@ -675,20 +691,27 @@ public final class DesktopCoordinator {
     public func moveCursor(by delta: CGVector) {
         let size = effectiveExternalState.resolution
         let factor = peripheralConfig.trackpadSensitivity
-        let nextX = min(max(cursorPosition.x + delta.dx * factor, 0), max(1, size.width - 2))
-        let nextY = min(max(cursorPosition.y + delta.dy * factor, 0), max(1, size.height - 2))
-        cursorPosition = CGPoint(x: nextX, y: nextY)
-        isCursorVisible = true
+        let nextX = min(max(cursorState.position.x + delta.dx * factor, 0), max(1, size.width - 2))
+        let nextY = min(max(cursorState.position.y + delta.dy * factor, 0), max(1, size.height - 2))
+        cursorState.position = CGPoint(x: nextX, y: nextY)
+        cursorState.isVisible = true
     }
 
     public func dispatchClick(button: PointerButton = .left) {
-        isCursorVisible = true
+        cursorState.isVisible = true
+        let point = cursorState.position
+
+        if button == .left, let nativeAction = hitRegistry.hitTest(point) {
+            nativeAction()
+            return
+        }
+
         if let hitWindow = visibleDesktopWindows
-            .filter({ $0.frame.contains(cursorPosition) })
+            .filter({ $0.frame.contains(point) })
             .last {
             focusWindow(hitWindow.id)
         }
-        pendingClickToken = (UUID(), cursorPosition, button)
+        pendingClickToken = (UUID(), point, button)
     }
 
     public func dispatchScroll(delta: CGVector) {

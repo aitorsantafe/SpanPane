@@ -291,4 +291,44 @@ struct ExternalDeskTests {
         #expect(coordinator.displayProfile.wallpaper == .customPhoto)
         #expect(coordinator.customWallpaperData == Data([0xFF, 0xD8, 0xFF]))
     }
+
+    @Test("CursorState isolation, DesktopHitRegistry priority and pointer lock callback")
+    @MainActor
+    func cursorStateHitRegistryAndPointerLock() async {
+        let coordinator = makeCoordinator()
+        await coordinator.attachExternalDisplay(
+            identifier: "ext-hit",
+            name: "Monitor Hit",
+            resolution: CGSize(width: 1280, height: 720),
+            refreshRate: 60
+        )
+
+        var backgroundTapped = false
+        var foregroundTapped = false
+        coordinator.hitRegistry.register(
+            id: "bg-btn",
+            frame: CGRect(x: 100, y: 100, width: 80, height: 40),
+            zIndex: 10
+        ) {
+            backgroundTapped = true
+        }
+        coordinator.hitRegistry.register(
+            id: "fg-btn",
+            frame: CGRect(x: 110, y: 105, width: 50, height: 30),
+            zIndex: 50
+        ) {
+            foregroundTapped = true
+        }
+
+        coordinator.cursorPosition = CGPoint(x: 120, y: 120)
+        coordinator.dispatchClick(button: .left)
+        #expect(foregroundTapped)
+        #expect(!backgroundTapped)
+        #expect(coordinator.pendingClickToken == nil)
+
+        var lockUpdates = 0
+        coordinator.onPointerLockPreferenceChanged = { lockUpdates += 1 }
+        coordinator.isPointerLockRequested = true
+        #expect(lockUpdates == 1)
+    }
 }

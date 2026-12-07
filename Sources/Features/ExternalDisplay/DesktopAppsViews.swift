@@ -313,13 +313,30 @@ public struct AppDrawerView: View {
     public var body: some View {
         VStack(spacing: DesignTokens.Space.sm) {
             HStack(spacing: DesignTokens.Space.sm) {
-                Picker("Sección", selection: $activeTab) {
+                HStack(spacing: 4) {
                     ForEach(AppDrawerTab.allCases) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        let selected = activeTab == tab
+                        Button {
+                            activeTab = tab
+                        } label: {
+                            Text(tab.rawValue)
+                                .font(DesignTokens.Typography.xs)
+                                .foregroundStyle(selected ? DesignTokens.Colors.onAccent : DesignTokens.Colors.text)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(selected ? DesignTokens.Colors.accent : DesignTokens.Colors.surfaceElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                        .desktopClickTarget(
+                            id: "appdrawer-tab-\(tab.rawValue)",
+                            zIndex: appDrawerZIndex + 6,
+                            registry: coordinator.hitRegistry
+                        ) {
+                            activeTab = tab
+                        }
                     }
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 360)
 
                 TextField("Filtrar...", text: $filterText)
                     .font(DesignTokens.Typography.sm)
@@ -550,6 +567,10 @@ public struct AppDrawerView: View {
         }
     }
 
+    private var appDrawerZIndex: Double {
+        Double(coordinator.windows.first(where: { $0.kind == .appDrawer && !$0.isMinimized })?.zIndex ?? 50) * 10
+    }
+
     private func appTile(title: String, symbol: String, badge: String?, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 8) {
@@ -580,6 +601,12 @@ public struct AppDrawerView: View {
             .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
+        .desktopClickTarget(
+            id: "appdrawer-tile-\(title)",
+            zIndex: appDrawerZIndex + 5,
+            registry: coordinator.hitRegistry,
+            action: action
+        )
     }
 
     private func launchURLOrScheme(_ url: URL, title: String) {

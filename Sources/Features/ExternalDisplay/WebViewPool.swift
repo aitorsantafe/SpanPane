@@ -138,13 +138,17 @@ public final class WebViewPool {
         (function() {
           const el = document.elementFromPoint(\(localPoint.x), \(localPoint.y));
           if (!el) return;
-          if (typeof el.focus === 'function') el.focus();
+          const target = el.closest('a, button, input, select, textarea, [role="button"], [onclick]') || el;
+          if (typeof target.focus === 'function') target.focus();
           ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(type => {
             el.dispatchEvent(new MouseEvent(type, {
               bubbles: true, cancelable: true, view: window,
               clientX: \(localPoint.x), clientY: \(localPoint.y), button: \(btnCode)
             }));
           });
+          if (target !== el && typeof target.click === 'function' && \(btnCode) === 0 && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+            target.click();
+          }
         })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)

@@ -2,6 +2,17 @@
 
 Todos los cambios notables de **SpanPane** se documentan en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.1] - 2026-12-07
+
+### Añadido
+- **Accesos directos visibles en el Panel de control (`v1.1.1`)**: botón siempre visible **"Abrir Escritorio a pantalla completa"** junto a cuadrícula rápida de **Suites y Apps (Jellyfin, Plex, IPTV)**, **Suite Office**, **Fototeca y Editor** y **Fondos de pantalla**, además de insignia de versión e interruptor directo **"Capturar ratón Bluetooth en SpanPane"**.
+- **Vista previa en vivo dentro del Modo Trackpad**: miniatura del escritorio en tiempo real visible automáticamente al usar Trackpad sin monitor conectado para ver el movimiento y clic del cursor al instante.
+
+### Corregido
+- **Trackpad fluido sin tirones (60/120 Hz)**: aislada la posición del cursor en `CursorState` observable independiente y `DesktopCursorOverlayView` para que mover el cursor no re-renderice todas las ventanas ni `WKWebView`.
+- **Clics funcionales con 1 dedo y ratón**: creado `DesktopHitRegistry` para enrutar clics del cursor virtual también a botones SwiftUI nativos (Dock, semáforos de ventana, pestañas del navegador, marcadores, escritorios y Cajón de Apps) y calibradas las coordenadas exactas dentro de `WKWebView` (con resolución del elemento interactivo `.closest('a,button,...')`).
+- **Ratón físico Bluetooth operativo en iPhone**: añadido `CompanionHostingController` con `prefersPointerLocked`, observación de `.GCMouseDidBecomeCurrent` / `GCMouse.current` y `UIPointerLockState.didChangeNotification`, más respaldo `UIHoverGestureRecognizer` para punteros indirectos.
+
 ## [1.1.0] - 2026-12-07
 
 ### Añadido

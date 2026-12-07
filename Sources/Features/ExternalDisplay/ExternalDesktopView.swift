@@ -23,6 +23,7 @@ public struct ExternalDesktopView: View {
                     DesktopWindowFrameView(
                         window: window,
                         isActive: coordinator.activeWindowID == window.id,
+                        hitRegistry: coordinator.hitRegistry,
                         onFocus: { coordinator.focusWindow(window.id) },
                         onMoveOrResize: { coordinator.updateWindowFrame(window.id, newFrame: $0) },
                         onClose: { coordinator.closeWindow(window.id) },
@@ -52,6 +53,9 @@ public struct ExternalDesktopView: View {
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
+                            .desktopClickTarget(id: "desktop-cinema-on", zIndex: 9100, registry: coordinator.hitRegistry) {
+                                coordinator.toggleCinemaMode()
+                            }
 
                             if coordinator.displayProfile.statusBarVisible {
                                 DesktopStatusBarView(coordinator: coordinator)
@@ -86,6 +90,9 @@ public struct ExternalDesktopView: View {
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
+                            .desktopClickTarget(id: "desktop-cinema-off", zIndex: 9600, registry: coordinator.hitRegistry) {
+                                coordinator.toggleCinemaMode()
+                            }
                         }
                         .padding(8)
                         Spacer()
@@ -99,16 +106,15 @@ public struct ExternalDesktopView: View {
                         .zIndex(9800)
                 }
 
-                // Cursor virtual superpuesto
-                if coordinator.isCursorVisible {
-                    VirtualCursorView(
-                        style: cursorStyle(from: coordinator.peripheralConfig.cursorStyle),
-                        scale: coordinator.peripheralConfig.cursorSize
-                    )
-                    .position(coordinator.cursorPosition)
-                    .zIndex(9999)
-                }
+                // Cursor virtual aislado (120Hz sin re-renderizar ventanas ni WKWebView)
+                DesktopCursorOverlayView(
+                    cursorState: coordinator.cursorState,
+                    style: cursorStyle(from: coordinator.peripheralConfig.cursorStyle),
+                    scale: coordinator.peripheralConfig.cursorSize
+                )
+                .zIndex(9999)
             }
+            .coordinateSpace(name: "DesktopCanvas")
             .padding(coordinator.displayProfile.overscanInset)
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -236,6 +242,13 @@ private struct VirtualDesktopStrip: View {
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .desktopClickTarget(
+                    id: "desktop-pill-\(desktop.id.uuidString)",
+                    zIndex: 490,
+                    registry: coordinator.hitRegistry
+                ) {
+                    coordinator.switchDesktop(desktop.id)
+                }
             }
 
             Button {
@@ -250,6 +263,13 @@ private struct VirtualDesktopStrip: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Añadir escritorio")
+            .desktopClickTarget(
+                id: "desktop-add-btn",
+                zIndex: 490,
+                registry: coordinator.hitRegistry
+            ) {
+                coordinator.addDesktop()
+            }
         }
     }
 }
@@ -436,5 +456,19 @@ private struct DesktopDockBarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .desktopClickTarget(id: "dock-\(title)", zIndex: 9550, registry: coordinator.hitRegistry, action: action)
+    }
+}
+
+private struct DesktopCursorOverlayView: View {
+    let cursorState: CursorState
+    let style: VirtualCursorStyle
+    let scale: Double
+
+    var body: some View {
+        if cursorState.isVisible {
+            VirtualCursorView(style: style, scale: scale)
+                .position(cursorState.position)
+        }
     }
 }

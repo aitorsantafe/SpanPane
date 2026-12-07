@@ -84,12 +84,28 @@ public struct DesktopBrowserWindowView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Cerrar pestaña \(tab.title)")
+                            .desktopClickTarget(
+                                id: "browser-tab-close-\(tab.id.uuidString)",
+                                zIndex: Double(window.zIndex) * 10 + 6,
+                                registry: coordinator.hitRegistry
+                            ) {
+                                coordinator.focusWindow(window.id)
+                                coordinator.closeTab(tab.id, in: window.id)
+                            }
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 26)
                         .background(isSelected ? DesignTokens.Colors.surface : DesignTokens.Colors.surfaceElevated)
                         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.sm))
                         .onTapGesture {
+                            coordinator.selectTab(tab.id, in: window.id)
+                        }
+                        .desktopClickTarget(
+                            id: "browser-tab-\(tab.id.uuidString)",
+                            zIndex: Double(window.zIndex) * 10 + 4,
+                            registry: coordinator.hitRegistry
+                        ) {
+                            coordinator.focusWindow(window.id)
                             coordinator.selectTab(tab.id, in: window.id)
                         }
                     }
@@ -108,6 +124,14 @@ public struct DesktopBrowserWindowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Nueva pestaña")
+            .desktopClickTarget(
+                id: "browser-new-tab-\(window.id.uuidString)",
+                zIndex: Double(window.zIndex) * 10 + 5,
+                registry: coordinator.hitRegistry
+            ) {
+                coordinator.focusWindow(window.id)
+                coordinator.openTab(in: window.id)
+            }
         }
         .padding(.horizontal, DesignTokens.Space.xs)
         .frame(height: DesignTokens.Layout.windowTabStripHeight)
@@ -259,6 +283,16 @@ public struct DesktopBrowserWindowView: View {
                         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.sm))
                     }
                     .buttonStyle(.plain)
+                    .desktopClickTarget(
+                        id: "browser-bm-\(window.id.uuidString)-\(item.id.uuidString)",
+                        zIndex: Double(window.zIndex) * 10 + 5,
+                        registry: coordinator.hitRegistry
+                    ) {
+                        coordinator.focusWindow(window.id)
+                        if let tabID = activeTab?.id {
+                            coordinator.navigateTab(tabID, rawInput: item.url.absoluteString)
+                        }
+                    }
                 }
             }
             .padding(.horizontal, DesignTokens.Space.xs)
@@ -297,6 +331,17 @@ public struct DesktopBrowserWindowView: View {
                         + (showFindBar ? 32 : 0),
                     coordinator: coordinator
                 )
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear {
+                                coordinator.webContentFrames[tab.windowID] = proxy.frame(in: .named("DesktopCanvas"))
+                            }
+                            .onChange(of: proxy.frame(in: .named("DesktopCanvas"))) { _, newFrame in
+                                coordinator.webContentFrames[tab.windowID] = newFrame
+                            }
+                    }
+                )
             }
         } else {
             ContentUnavailableView("Sin pestañas abiertas", systemImage: "globe")
@@ -315,6 +360,16 @@ public struct DesktopBrowserWindowView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .accessibilityLabel(label)
+        .desktopClickTarget(
+            id: "browser-btn-\(window.id.uuidString)-\(label)",
+            zIndex: Double(window.zIndex) * 10 + 5,
+            registry: coordinator.hitRegistry
+        ) {
+            if !disabled {
+                coordinator.focusWindow(window.id)
+                action()
+            }
+        }
     }
 
     private var findInPageBar: some View {
@@ -446,15 +501,22 @@ public struct ReparentableWebView: UIViewRepresentable {
     public func updateUIView(_ uiView: UIView, context: Context) {
         attachWebView(into: uiView)
 
+        let webFrame = coordinator.webContentFrames[tab.windowID] ?? CGRect(
+            x: windowFrame.minX,
+            y: windowFrame.minY + topChromeOffset,
+            width: max(1, windowFrame.width),
+            height: max(1, windowFrame.height - topChromeOffset)
+        )
+
         if let click = coordinator.pendingClickToken,
            click.id != context.coordinator.lastHandledClickID,
            coordinator.activeWindowID == tab.windowID {
             context.coordinator.lastHandledClickID = click.id
             let local = CGPoint(
-                x: click.point.x - windowFrame.minX,
-                y: click.point.y - (windowFrame.minY + topChromeOffset)
+                x: click.point.x - webFrame.minX,
+                y: click.point.y - webFrame.minY
             )
-            if local.x >= 0, local.y >= 0 {
+            if local.x >= 0, local.y >= 0, local.x <= webFrame.width, local.y <= webFrame.height {
                 WebViewPool.shared.injectClick(tabID: tab.id, localPoint: local, button: click.button)
             }
         }
@@ -464,8 +526,8 @@ public struct ReparentableWebView: UIViewRepresentable {
            coordinator.activeWindowID == tab.windowID {
             context.coordinator.lastHandledScrollID = scroll.id
             let local = CGPoint(
-                x: max(0, scroll.point.x - windowFrame.minX),
-                y: max(0, scroll.point.y - windowFrame.minY)
+                x: max(0, scroll.point.x - webFrame.minX),
+                y: max(0, scroll.point.y - webFrame.minY)
             )
             WebViewPool.shared.injectScroll(tabID: tab.id, localPoint: local, delta: scroll.delta)
         }

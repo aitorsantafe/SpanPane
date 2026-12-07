@@ -379,17 +379,26 @@ public struct FloatingPillTabBar: View {
 
 public struct WindowTrafficLights: View {
     private let isActive: Bool
-    private let onClose: () -> Void
-    private let onMinimize: () -> Void
-    private let onMaximize: () -> Void
+    private let hitRegistry: DesktopHitRegistry?
+    private let windowID: UUID?
+    private let zIndex: Double
+    private let onClose: @MainActor () -> Void
+    private let onMinimize: @MainActor () -> Void
+    private let onMaximize: @MainActor () -> Void
 
     public init(
         isActive: Bool = true,
-        onClose: @escaping () -> Void,
-        onMinimize: @escaping () -> Void,
-        onMaximize: @escaping () -> Void
+        hitRegistry: DesktopHitRegistry? = nil,
+        windowID: UUID? = nil,
+        zIndex: Double = 100,
+        onClose: @escaping @MainActor () -> Void,
+        onMinimize: @escaping @MainActor () -> Void,
+        onMaximize: @escaping @MainActor () -> Void
     ) {
         self.isActive = isActive
+        self.hitRegistry = hitRegistry
+        self.windowID = windowID
+        self.zIndex = zIndex
         self.onClose = onClose
         self.onMinimize = onMinimize
         self.onMaximize = onMaximize
@@ -422,7 +431,7 @@ public struct WindowTrafficLights: View {
         tint: Color,
         symbol: String,
         label: String,
-        action: @escaping () -> Void
+        action: @escaping @MainActor () -> Void
     ) -> some View {
         Button(action: action) {
             ZStack {
@@ -438,6 +447,27 @@ public struct WindowTrafficLights: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+        .modifier(OptionalTrafficClickTarget(
+            id: windowID.map { "traffic-\($0.uuidString)-\(label)" },
+            zIndex: zIndex,
+            registry: hitRegistry,
+            action: action
+        ))
+    }
+}
+
+private struct OptionalTrafficClickTarget: ViewModifier {
+    let id: String?
+    let zIndex: Double
+    let registry: DesktopHitRegistry?
+    let action: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        if let id, let registry {
+            content.desktopClickTarget(id: id, zIndex: zIndex, registry: registry, action: action)
+        } else {
+            content
+        }
     }
 }
 

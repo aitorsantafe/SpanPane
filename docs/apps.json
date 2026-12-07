@@ -72,12 +72,22 @@
           "NSPhotoLibraryAddUsageDescription": "Permite guardar copias de tus fotos editadas directamente en tu Fototeca."
         }
       },
-      "version": "1.1.0",
-      "versionDate": "2026-12-07T12:55:35+00:00",
-      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.0/SpanPane-1.1.0.ipa",
-      "versionDescription": "• Modo de salida Extender vs Duplicar: selector directo en el Panel de control y Ajustes para elegir entre escritorio extendido sin barras negras o duplicación limpia en el monitor.\n• Fondos de pantalla personalizados: 6 temas integrados (incluyendo Cobre Nocturno, Aurora Esmeralda y Negro OLED) más selección de cualquier foto propia desde la Fototeca con control de oscurecimiento.\n• Cajón de Apps e Instalador de Suites: catálogo rápido en 1 toque para Jellyfin, Plex, Emby, GenOffice Web, Artcraft Suite, Google Docs, YouTube y Twitch, instalador por URL o IP local (192.168.x.x:8096), lanzador de apps nativas del iPhone por esquema URL, gestión de Dock y Modo Cine a pantalla completa sin bordes.\n• Suite Ofimática mejorada: selector nativo de documentos desde iPhone Archivos / iCloud / GenOffice / Artcraft (fileImporter) + vista QuickLook + editor rápido integrado de texto, Markdown y hojas CSV.\n• Visor y Editor de Fototeca (CoreImage): galería, presentación automática, zoom, 6 filtros preset, ajustes de brillo/contraste/saturación/exposición/calidez/viñeta, rotación, volteo, recorte (16:9, 4:3, 1:1) y guardado en Archivos o Carrete del iPhone.\n• Trackpad + Teclado (clic con un dedo): reescrita la superficie táctil (TrackpadSurfaceUIView) con seguimiento directo de toques y zona muerta de 4 pt para eliminar la cancelación de gestos entre paneo y toque al tener el teclado virtual abierto, añadiendo feedback háptico, indicador visual de clic y botón dedicado de clic izquierdo en la barra IME.\n\nCompilación #4 (v1.1.0).",
-      "size": 1872853,
+      "version": "1.1.1",
+      "versionDate": "2026-12-07T22:01:00+00:00",
+      "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.1/SpanPane-1.1.1.ipa",
+      "versionDescription": "• Trackpad fluido sin lag (60/120 Hz): aislado el estado del cursor en CursorState para mover el puntero sin re-renderizar ventanas ni WebKit.\n• Clic con 1 dedo y ratón totalmente operativos: añadido DesktopHitRegistry para que el cursor virtual y el ratón pulsen botones nativos del Dock, semáforos, pestañas, marcadores, escritorios y Cajón de Apps, además de calibración exacta dentro de WKWebView.\n• Soporte real de ratón Bluetooth en iPhone: añadido CompanionHostingController con prefersPointerLocked, detección de GCMouseDidBecomeCurrent y UIPointerLockState, más interruptor directo en el Panel.\n• Todas las funciones visibles al instante: insignia v1.1.1, botón siempre visible para abrir el escritorio a pantalla completa, accesos directos a Suites y Apps (Jellyfin, Plex), Suite Office, Fototeca y Editor, Fondos de pantalla y vista previa en vivo dentro del Modo Trackpad.\n\nCompilación #5 (v1.1.1).",
+      "size": 1955392,
       "versions": [
+        {
+          "version": "1.1.1",
+          "buildVersion": "5",
+          "size": 1955392,
+          "minOSVersion": "17.6",
+          "sha256": "8d940b2b49f5e02aa7c2547e952c07877d4e101dbbbd6cde550d8cd1e56d6f9a",
+          "date": "2026-12-07T22:01:00+00:00",
+          "downloadURL": "https://github.com/aitorsantafe/SpanPane/releases/download/v1.1.1/SpanPane-1.1.1.ipa",
+          "localizedDescription": "• Trackpad fluido sin lag (60/120 Hz): aislado el estado del cursor en CursorState para mover el puntero sin re-renderizar ventanas ni WebKit.\n• Clic con 1 dedo y ratón totalmente operativos: añadido DesktopHitRegistry para que el cursor virtual y el ratón pulsen botones nativos del Dock, semáforos, pestañas, marcadores, escritorios y Cajón de Apps, además de calibración exacta dentro de WKWebView.\n• Soporte real de ratón Bluetooth en iPhone: añadido CompanionHostingController con prefersPointerLocked, detección de GCMouseDidBecomeCurrent y UIPointerLockState, más interruptor directo en el Panel.\n• Todas las funciones visibles al instante: insignia v1.1.1, botón siempre visible para abrir el escritorio a pantalla completa, accesos directos a Suites y Apps (Jellyfin, Plex), Suite Office, Fototeca y Editor, Fondos de pantalla y vista previa en vivo dentro del Modo Trackpad.\n\nCompilación #5 (v1.1.1)."
+        },
         {
           "version": "1.1.0",
           "buildVersion": "4",
