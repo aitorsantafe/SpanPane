@@ -22,6 +22,18 @@
 
 ---
 
+> **English.** A multiwindow desktop for iPhone and iPad on external displays through USB-C, HDMI, or AirPlay.
+
+## Índice / Table of Contents
+
+- [Capturas de pantalla](#capturas-de-pantalla)
+- [Funciones principales](#funciones-principales)
+- [Instalación rápida en SideStore](#instalación-rápida-en-sidestore)
+- [Permisos y privacidad (100 % Local-First)](#permisos-y-privacidad-100--local-first)
+- [Compilación local con XcodeGen](#compilación-local-con-xcodegen)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Licencia](#licencia)
+
 ## Capturas de pantalla
 
 <table>
